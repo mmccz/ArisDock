@@ -1,0 +1,1140 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArisDock · 爱丽丝坞</title>
+<style>
+:root{
+  --accent:#2563eb;
+  --accent-soft:color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent-line:color-mix(in srgb, var(--accent) 40%, transparent);
+  --bg:#eef3fa; --surface:#ffffff; --soft:#f7fafd; --soft2:#eef4fb;
+  --text:#25344b; --muted:#687a91; --border:#e0e7f0;
+  --ok:#16a34a; --warn:#d97706; --danger:#dc2626;
+  --radius:12px; --shadow:0 1px 2px rgba(16,24,40,.05),0 10px 28px rgba(16,24,40,.06);
+  --shadow-hover:0 2px 4px rgba(16,24,40,.06),0 16px 36px rgba(16,24,40,.10);
+}
+[data-theme="dark"]{
+  --bg:#0e1626; --surface:#182234; --soft:#1b2740; --soft2:#22314b;
+  --text:#e2eaf6; --muted:#a0b1c8; --border:#2d3c53;
+  --ok:#4ade80; --warn:#fbbf24; --danger:#f87171;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.35);
+  --shadow-hover:0 2px 6px rgba(0,0,0,.4),0 18px 40px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;color:var(--text);font:14px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+  background:var(--bg);background-image:
+    radial-gradient(1200px 520px at 12% -10%, color-mix(in srgb,var(--accent) 12%,transparent), transparent 62%),
+    radial-gradient(1000px 480px at 100% 0%, rgba(150,200,255,.14), transparent 55%);
+  background-attachment:fixed;background-size:cover;background-position:center;
+  transition:background-color .25s}
+body.has-bg{background-blend-mode:normal}
+.app{max-width:1440px;margin:0 auto;padding:14px 22px 0}
+/* header */
+.topbar{display:flex;align-items:center;gap:14px;padding:10px 2px 12px;position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px)}
+.brand{display:flex;align-items:center;gap:10px;cursor:pointer;border:0;background:transparent;padding:0}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#9ecbff,var(--accent));display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;box-shadow:var(--shadow)}
+.brand b{font-size:16px}
+.brand .sub{color:var(--muted);font-size:12px;margin-left:4px}
+.crumb{color:var(--muted);font-size:13px;display:flex;align-items:center;gap:6px;min-width:0}
+.crumb b{color:var(--text);font-weight:600;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spacer{flex:1}
+.seg{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:transparent;color:var(--muted);padding:8px 16px;font-size:13px;cursor:pointer;transition:.15s}
+.seg button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.iconbtn{border:1px solid var(--border);background:var(--surface);color:var(--muted);height:36px;min-width:38px;border-radius:9px;cursor:pointer;font-size:16px;transition:.15s}
+.iconbtn:hover{color:var(--accent);border-color:var(--accent-line)}
+/* views */
+.view{display:none;animation:viewIn .3s ease both;padding-bottom:110px}
+.view.on{display:block}
+@keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.view-title{display:flex;align-items:center;gap:12px;margin:2px 0 14px}
+.view-title h2{margin:0;font-size:20px}
+.chip{font-size:12px;color:var(--muted);border:1px solid var(--border);background:var(--surface);border-radius:20px;padding:2px 10px}
+.chip.accent{color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft)}
+.btn{border:1px solid var(--border);background:var(--surface);color:var(--text);padding:6px 14px;border-radius:8px;font:inherit;font-size:13px;cursor:pointer;transition:.15s}
+.btn:hover{border-color:var(--accent-line);color:var(--accent);transform:translateY(-1px)}
+.btn:active{transform:translateY(0) scale(.99)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{background:var(--soft2);color:var(--accent)}
+.btn.tiny{font-size:12px;padding:3px 9px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;padding:9px 22px}
+.btn.primary:hover{filter:brightness(1.08);color:#fff;box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 35%,transparent)}
+.btn.stop{background:var(--danger);border-color:var(--danger);color:#fff;font-weight:600;padding:9px 22px}
+.btn.danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 35%,transparent)}
+.btn.danger:hover{background:color-mix(in srgb,var(--danger) 10%,transparent);color:var(--danger)}
+/* home */
+.home-wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+@media(max-width:1100px){.home-wrap{grid-template-columns:minmax(0,1fr)}}
+.cfg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.cfg{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 16px 12px;transition:.2s;position:relative;overflow:hidden}
+.cfg:hover{box-shadow:var(--shadow-hover);transform:translateY(-2px);border-color:var(--accent-line)}
+.cfg::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent);opacity:.55;transition:.2s}
+.cfg:hover::before{opacity:1}
+.cfg h3{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px}
+.cfg .meta{color:var(--muted);font-size:12px;margin-bottom:12px}
+.cfg .ops{display:flex;gap:6px;flex-wrap:wrap}
+.cfg.new{border-style:dashed;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:132px;color:var(--muted);cursor:pointer;box-shadow:none;background:transparent}
+.cfg.new:hover{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+.cfg.new .plus{font-size:26px;line-height:1}
+.banner{display:flex;gap:10px;align-items:flex-start;background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--text);border-radius:12px;padding:12px 14px;margin-top:16px;font-size:13px}
+.banner b{color:var(--accent)}
+/* side cards */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px}
+.card h3{margin:0 0 10px;font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.3px;display:flex;align-items:center;gap:8px}
+.about-card p{margin:6px 0;font-size:13px;color:var(--text)}
+.about-card .links{display:flex;gap:12px;margin-top:8px;flex-wrap:wrap}
+.about-card a{color:var(--accent);text-decoration:none;font-size:13px}
+.about-card a:hover{text-decoration:underline}
+.about-card .fine{color:var(--muted);font-size:12px}
+/* edit */
+.back{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--muted);cursor:pointer;padding:0;font:inherit;margin-bottom:10px}
+.back:hover{color:var(--accent)}
+.edit-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.edit-head h2{margin:0;font-size:20px}
+.pipe-tabs{display:flex;align-items:center;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+.pipe{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border);background:var(--surface);color:var(--muted);padding:7px 14px;border-radius:9px;cursor:pointer;font:inherit;font-size:13px;transition:.15s}
+.pipe:hover{border-color:var(--accent-line);color:var(--accent)}
+.pipe.on{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent);font-weight:600}
+.pipe .dot{width:7px;height:7px;border-radius:50%;background:var(--border)}
+.pipe.on .dot{background:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+.pipe.add{padding:7px 10px}
+
+
+.rail{display:flex;flex-direction:column;gap:14px;height:100%;min-height:0}
+.rail .logcard{display:flex;flex-direction:column;flex:1;min-height:0}
+#log{flex:1;min-height:120px;overflow:auto;background:var(--soft);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font:12px/1.8 Consolas,"Cascadia Mono",monospace}
+#log .ln{animation:lnIn .18s ease both;white-space:pre-wrap;word-break:break-all}
+@keyframes lnIn{from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:none}}
+#log .t{color:var(--muted)}
+#log .ok{color:var(--ok)}
+#log .er{color:var(--danger)}
+#log .ac{color:var(--accent)}
+.kv{display:grid;grid-template-columns:64px 1fr;gap:6px 10px;font-size:13px;margin-bottom:10px}
+.kv .k{color:var(--muted)}
+.kv .v{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted);box-shadow:0 0 0 3px color-mix(in srgb,var(--muted) 15%,transparent)}
+.dot.ok{background:var(--ok);box-shadow:0 0 0 3px rgba(22,163,74,.16)}
+.lang-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 4px}
+.lang-grid button{border:1px solid var(--border);background:var(--soft);color:var(--text);padding:10px 12px;border-radius:10px;font:inherit;font-size:13px;cursor:pointer;transition:.15s}
+.lang-grid button:hover{border-color:var(--accent-line);color:var(--accent)}
+.lang-grid button.on{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600;box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 30%,transparent)}
+.theme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 4px}
+.theme-grid button{border:1px solid var(--border);background:var(--soft);color:var(--text);padding:10px 12px;border-radius:10px;font:inherit;font-size:13px;cursor:pointer;transition:.15s}
+.theme-grid button:hover{border-color:var(--accent-line);color:var(--accent)}
+.theme-grid button.on{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600;box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 30%,transparent)}
+.wizard-steps{display:flex;gap:6px;margin:0 0 16px}
+.wizard-steps span{flex:1;height:4px;border-radius:2px;background:var(--border);transition:.25s}
+.wizard-steps span.on{background:var(--accent)}
+.edit-grid{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:18px;height:calc(100vh - 205px);min-height:520px}
+@media(max-width:1150px){.edit-grid{grid-template-columns:minmax(0,1fr);height:auto}}
+.tasks-pane{overflow:auto;padding-right:6px;padding-bottom:8px}
+.tasks-pane::-webkit-scrollbar{width:8px}
+.tasks-pane::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.log-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.log-tabs{display:flex;gap:4px}
+.log-tabs button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;padding:4px 8px;border-radius:7px;cursor:pointer}
+.log-tabs button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.log-empty{color:var(--muted);font-size:12.5px;text-align:center;padding:60px 10px}
+.btn.solid{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.solid:hover{filter:brightness(1.07);color:#fff;box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 32%,transparent)}
+.btn.danger-b{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 40%,transparent);background:color-mix(in srgb,var(--danger) 6%,transparent)}
+.btn.danger-b:hover{background:color-mix(in srgb,var(--danger) 12%,transparent);color:var(--danger);border-color:var(--danger)}
+.logcard.folded #log, .logcard.folded #logHist{display:none}
+.settings-main .sec, .settings-main > section{scroll-margin-top:92px}
+.sec-title{margin:0 0 8px;font-size:16px;display:flex;align-items:center;gap:8px}
+.badge-scope{font-size:11px;padding:1px 9px;border-radius:20px;border:1px solid var(--border);color:var(--muted);background:var(--soft);margin-left:6px;font-weight:500;white-space:nowrap}
+.badge-scope.cur{color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft)}
+.nav-group{font-size:11.5px;color:var(--muted);padding:10px 12px 2px;letter-spacing:.5px}
+.tool-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.tool{background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);padding:14px 16px;display:flex;flex-direction:column;gap:6px;transition:.2s}
+.tool:hover{box-shadow:var(--shadow-hover);transform:translateY(-1px)}
+.tool h4{margin:0;font-size:14px}
+.tool p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.6}
+.tool .ops{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap}
+.quick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.quick-grid button{border:1px solid var(--border);background:var(--soft);border-radius:9px;padding:9px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--text);transition:.15s;text-align:center}
+.quick-grid button:hover{border-color:var(--accent-line);color:var(--accent);background:var(--accent-soft)}
+.tool-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}
+.tool-row .sel{min-width:150px}
+.warn-box{background:color-mix(in srgb,var(--warn) 8%,transparent);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent);border-radius:12px;padding:12px 16px;margin-bottom:14px}
+.warn-box b{color:var(--warn)}
+.warn-box ul{margin:6px 0 0;padding-left:18px;color:var(--text);font-size:12.5px;line-height:1.9}
+/* task card */
+.task{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:12px;overflow:hidden;transition:box-shadow .2s,opacity .2s,border-color .2s}
+.task:hover{box-shadow:var(--shadow-hover)}
+.task.off{opacity:.58}
+.task.off .task-name{text-decoration:line-through;text-decoration-thickness:1px}
+.task.run{border-color:var(--accent-line);box-shadow:0 0 0 3px var(--accent-soft)}
+.task.run .task-ico{animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+.task-hd{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;user-select:none}
+.drag{color:var(--muted);cursor:grab;letter-spacing:-2px;opacity:.7}
+.task-ico{width:22px;text-align:center;transition:transform .2s}
+.task-name{font-weight:600;font-size:14.5px}
+.pill{font-size:11px;padding:1px 8px;border-radius:20px;border:1px solid var(--border);color:var(--muted);background:var(--soft);transition:.2s}
+.pill[data-s="idle"]{display:none}
+.pill[data-s="run"]{color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft)}
+.pill[data-s="done"]{color:var(--ok);border-color:transparent;background:rgba(22,163,74,.12)}
+.pill[data-s="stop"]{color:var(--warn);border-color:transparent;background:rgba(217,119,6,.12)}
+.chevron{margin-left:auto;color:var(--muted);transition:transform .25s}
+.task.open .chevron{transform:rotate(90deg)}
+.task-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}
+.task.open .task-body{grid-template-rows:1fr}
+.task-body-in{overflow:hidden}
+.task-body-pad{border-top:1px dashed var(--border);padding:6px 16px 14px;background:linear-gradient(180deg,transparent,var(--soft) 120%)}
+/* fields */
+.field{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:7px 0;border-bottom:1px solid color-mix(in srgb,var(--border) 55%,transparent)}
+.field:last-child{border-bottom:0}
+.field .lab{font-size:13px}
+.field .lab .tip{color:var(--muted);cursor:help;font-size:12px;margin-left:4px}
+.hint{color:var(--muted);font-size:12.5px;margin:6px 0 2px}
+.note{color:var(--muted);font-size:12.5px;margin:8px 0;padding:8px 10px;background:var(--soft2);border-radius:8px}
+.note.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 8%,transparent);border:1px dashed color-mix(in srgb,var(--warn) 40%,transparent)}
+.subgroup{border:1px solid var(--border);border-radius:10px;padding:2px 12px 8px;margin:8px 0;background:var(--surface)}
+.subgroup-hd{font-size:12.5px;color:var(--muted);font-weight:600;padding:8px 0 2px}
+input.num{width:92px;padding:5px 8px;border:1px solid var(--border);border-radius:7px;background:var(--soft);color:var(--text);font:inherit;font-size:13px}
+input.num:focus,input.txt:focus,select.sel:focus{outline:2px solid var(--accent-line);outline-offset:1px}
+input.txt{width:100%;max-width:420px;padding:6px 9px;border:1px solid var(--border);border-radius:7px;background:var(--soft);color:var(--text);font:inherit;font-size:13px}
+select.sel{padding:6px 26px 6px 9px;border:1px solid var(--border);border-radius:7px;background:var(--soft);color:var(--text);font:inherit;font-size:13px;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 14px) 13px,calc(100% - 9px) 13px;background-size:5px 5px;background-repeat:no-repeat}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);cursor:pointer;vertical-align:-2px}
+.sw{position:relative;display:inline-flex;flex:0 0 auto}
+.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw i{width:38px;height:22px;border-radius:20px;background:var(--border);position:relative;transition:background .18s;display:block;cursor:pointer}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .18s}
+.sw input:checked + i{background:var(--accent)}
+.sw input:checked + i::after{transform:translateX(16px)}
+/* day tables */
+.days{margin-top:4px}
+.day-block{border:1px solid var(--border);border-radius:10px;padding:8px 10px 10px;margin:8px 0;background:var(--soft)}
+.day-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.day-hd b{font-size:13px}
+table.rows{width:100%;border-collapse:collapse}
+table.rows th{font-size:12px;color:var(--muted);font-weight:500;text-align:left;padding:3px 6px;white-space:nowrap}
+table.rows td{padding:3px 6px}
+table.rows input.num{width:100%;min-width:64px}
+/* settings */
+.settings-wrap{display:grid;grid-template-columns:216px minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.settings-wrap{grid-template-columns:minmax(0,1fr)}}
+.side-nav{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:8px;position:sticky;top:86px}
+.side-nav button{display:flex;width:100%;align-items:center;gap:10px;border:0;background:transparent;color:var(--muted);padding:9px 12px;border-radius:9px;font:inherit;font-size:13.5px;cursor:pointer;transition:.15s;text-align:left}
+.side-nav button .ic{width:18px;text-align:center}
+.side-nav button:hover{background:var(--soft2);color:var(--text)}
+.side-nav button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.settings-main{min-height:520px}
+.sec{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:4px 18px 16px;margin-bottom:16px;animation:viewIn .25s ease both}
+.sec-hd{display:flex;align-items:center;gap:8px;padding:13px 0 6px;font-weight:700;font-size:14px}
+.sec-hd .muted{font-weight:400;font-size:12px;color:var(--muted)}
+.radio-row{display:flex;flex-wrap:wrap;gap:6px 16px;padding:4px 0 10px}
+.radio-row label{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;padding:6px 0 8px}
+.swatch{display:flex;align-items:center;gap:8px;border:1px solid var(--border);background:var(--soft);border-radius:10px;padding:8px 10px;cursor:pointer;font-size:12.5px;color:var(--text);transition:.15s}
+.swatch:hover{border-color:var(--accent-line)}
+.swatch.on{border-color:var(--accent);background:var(--accent-soft);font-weight:600;color:var(--accent)}
+.swatch i{width:14px;height:14px;border-radius:50%;display:block}
+.preset-chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.preset{border:1px solid var(--border);background:var(--surface);border-radius:20px;padding:4px 12px;font-size:12.5px;cursor:pointer;color:var(--text);transition:.15s;display:inline-flex;align-items:center;gap:6px}
+.preset:hover{border-color:var(--accent-line);color:var(--accent)}
+.preset small{color:var(--muted)}
+.desc{color:var(--muted);font-size:12.5px;margin:4px 0 10px}
+textarea.json{width:100%;min-height:90px;border:1px solid var(--border);border-radius:8px;background:var(--soft);color:var(--text);font:12px/1.6 Consolas,monospace;padding:8px 10px}
+/* action bar */
+.actionbar{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--border);padding:10px 0;z-index:40;display:none}
+.actionbar.on{display:block}
+.actionbar .in{max-width:1440px;margin:0 auto;padding:0 22px;display:flex;align-items:center;gap:10px}
+.actionbar .right{margin-left:auto;display:flex;gap:10px;align-items:center}
+.progress{position:absolute;left:0;top:-1px;height:2px;width:0;background:var(--accent);transition:width .3s ease}
+/* add menu */
+.menu{position:absolute;right:0;bottom:46px;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 12px 30px rgba(16,24,40,.18);padding:6px;min-width:220px;max-height:320px;overflow:auto;z-index:50;animation:menuIn .16s ease both}
+@keyframes menuIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.menu button{display:flex;width:100%;gap:8px;align-items:center;border:0;background:transparent;padding:7px 10px;border-radius:7px;font:inherit;font-size:13px;color:var(--text);cursor:pointer;text-align:left}
+.menu button:hover{background:var(--accent-soft);color:var(--accent)}
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:80;backdrop-filter:blur(2px)}
+.overlay.on{display:flex;animation:fadeIn .2s ease both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{background:var(--surface);border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.35);width:min(520px,92vw);padding:20px 22px;animation:modalIn .22s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes modalIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.modal h3{margin:0 0 4px;font-size:17px}
+.modal .muted{color:var(--muted);font-size:12.5px;margin-bottom:14px}
+.modal .row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:7px 0}
+.modal .row label{font-size:13px}
+.modal .foot{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+/* toast */
+#toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%) translateY(16px);background:#111827;color:#fff;padding:9px 18px;border-radius:20px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:99}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.muted{color:var(--muted)}
+.hidden{display:none !important}
+a{color:var(--accent);text-decoration:none}
+</style>
+</head>
+<body>
+<input type="file" id="bgFile" accept="image/*" style="display:none">
+<div class="app">
+  <header class="topbar">
+    <button class="brand" data-a="nav:home">
+      <span class="logo">A</span>
+      <span><b>ArisDock</b><span class="sub">爱丽丝坞</span></span>
+    </button>
+    <div class="crumb" id="crumb"></div>
+    <div class="spacer"></div>
+    <div class="seg" id="langSeg">
+      <button data-a="lang:zh" class="on">中文</button><button data-a="lang:en">EN</button><button data-a="lang:jp">日本語</button>
+    </div>
+    <button class="iconbtn" data-a="theme:toggle" title="切换深浅色">◑</button>
+    <button class="iconbtn" data-a="nav:tools" title="小工具">🛠</button>
+    <button class="iconbtn" data-a="nav:settings" title="设置">⚙</button>
+  </header>
+
+  <section class="view on" id="view-home"></section>
+  <section class="view" id="view-edit"></section>
+  <section class="view" id="view-tools"></section>
+  <section class="view" id="view-settings"></section>
+</div>
+
+<footer class="actionbar" id="actionbar">
+  <div class="progress" id="progress"></div>
+  <div class="in">
+    <span id="barTools" style="display:flex;align-items:center;gap:10px">
+      <button class="btn ghost" data-a="sel:all">全选</button>
+      <button class="btn ghost" data-a="sel:none">全不选</button>
+      <button class="btn ghost" data-a="sel:collapse">全部折叠</button>
+      <div style="position:relative">
+        <button class="btn ghost" data-a="menu:add">＋ 添加任务</button>
+        <div class="menu hidden" id="addMenu"></div>
+      </div>
+      <span class="chip" id="countChip"></span>
+    </span>
+    <div class="right">
+      <button class="btn" data-a="save">保存</button>
+      <button class="btn primary" id="runBtn" data-a="run">▶ 开始任务</button>
+    </div>
+  </div>
+</footer>
+
+<div class="overlay" id="overlay"><div id="modalSlot"></div></div>
+<div id="toast"></div>
+
+<script>
+/* ================= 数据 ================= */
+var ACCENTS = [
+  {id:'green', name:'宝石绿', c:'#10b981'},
+  {id:'orange', name:'熔岩橙', c:'#f97316'},
+  {id:'metal', name:'钛金属', c:'#64748b'},
+  {id:'cyan', name:'影青色', c:'#14b8a6'},
+  {id:'pink', name:'流金粉', c:'#ec4899'},
+  {id:'purple', name:'丹霞紫', c:'#a855f7'},
+  {id:'blue', name:'深海蓝', c:'#2563eb'},
+  {id:'gray', name:'寒武岩灰', c:'#475569'},
+  {id:'pearl', name:'珍珠白', c:'#94a3b8'}
+];
+var SERVERS = ['国服官服（简中）','国服B服（简中）','日服（日语）','国际服(繁中)','国际服(英文)','STEAM (Windows)','STEAM_EN (Windows)','日服（日语） (PC Windows)'];
+
+function T(name, icon, on, fields){ return {name:name, icon:icon, on:on, open:false, status:'idle', fields:fields||[]}; }
+
+function dailyTasks(){
+  return [
+    T('登录游戏','🔑',true),
+    T('咖啡馆','☕',true,[
+      {t:'switch',k:'CAFE_COLLECT',label:'咖啡馆是否收集',val:true},
+      {t:'switch',k:'CAFE_TOUCH',label:'咖啡馆是否摸头',val:true},
+      {t:'switch',k:'CAFE_TOUCH_WAY_DIFF',label:'是否识别人物的位置点击',val:true},
+      {t:'note',text:'如果你想要邀请特定/好感最低的学生，请收藏/排序想要邀请的学生并在咖啡馆邀请列表内设置筛选方式为收藏/好感度'},
+      {t:'group',title:'咖啡馆 1',fields:[
+        {t:'num',k:'CAFE1_INVITE_SEQ',label:'邀请学生序号（0 = 不邀请）',val:1,min:0,max:5,tip:'学生在 MomoTalk 邀请列表中的位置，从上往下计数。0 表示不邀请。'},
+        {t:'switch',k:'CAFE1_BUY_INVITE_TICKET',label:'购买票券',val:false},
+        {t:'num',k:'CAFE1_BUY_INVITE_SEQ',label:'随后邀请的学生序号',val:3,min:0,max:5}
+      ]},
+      {t:'group',title:'咖啡馆 2',fields:[
+        {t:'num',k:'CAFE2_INVITE_SEQ',label:'邀请学生序号（0 = 不邀请）',val:2,min:0,max:5},
+        {t:'switch',k:'CAFE2_BUY_INVITE_TICKET',label:'购买票券',val:false},
+        {t:'num',k:'CAFE2_BUY_INVITE_SEQ',label:'随后邀请的学生序号',val:4,min:0,max:5}
+      ]},
+      {t:'switch',k:'CAFE_INVITE_SAME_NAME_DELAY',label:'咖啡馆邀请时如果同名学生已在场是否往后推延一位序号',val:true},
+      {t:'switch',k:'CAFE_INVITE_SAME_NAME_DELAY_REVERSE',label:'反向',val:false},
+      {t:'note warn',text:'请将咖啡馆视角拉到最高，把互动家具的开关关闭'}
+    ]),
+    T('课程表','🗓',true,[
+      {t:'switch',k:'SMART_TIMETABLE',label:'是否开启智能识别课程表/日程，开启后会自动识别当前课程表/日程的房间权重',val:true,tip:'开启后，BAAH 会识别所有教室，并按下方权重选择最佳教室；关闭后，按你设置的固定教室列表执行。'},
+      {t:'num',k:'TIMETABLE_WEIGHT_OF_REWARD',label:'奖励权重（偏向拿取更高质量的光盘奖励）',val:10},
+      {t:'num',k:'TIMETABLE_WEIGHT_OF_HEART',label:'爱心权重（偏向获取更多学生的好感度）',val:20},
+      {t:'num',k:'TIMETABLE_WEIGHT_OF_LOCK',label:'未解锁房间权重（偏向解锁更多房间）',val:10},
+      {t:'note',text:'固定教室列表需要按天设置（当前为空）；智能识别开启时优先按权重选择。'}
+    ]),
+    T('社团','🏫',true),
+    T('每日免费奖励','🎁',true),
+    T('悬赏通缉','🎯',true,[
+      {t:'switch',k:'SPEICAL_EVENT_STATUS',label:'仅在 2 倍/3 倍奖励活动期间执行',val:true,tip:'开启后，仅在此任务对应的 2 倍/3 倍奖励活动期间执行，否则跳过。'},
+      {t:'days',k:'WANTED_HIGHEST_LEVEL',
+        cols:[{label:'地区',tip:'按悬赏通缉/指名手配的地点选择界面排序：1 = 高架公路，2 = 沙漠铁道，3 = 教室。'},
+              {label:'关卡',tip:'-1 = 当前可扫荡的最后一个关卡，-2 = 倒数第二个关卡。'},
+              {label:'次数',tip:'每次执行时的扫荡次数。-1 = 最大次数（扫荡弹窗中的 MAX 按钮），0 = 跳过。'}],
+        days:[[[true,1,-1,-1]],[[true,2,-1,-1]],[[true,3,-1,-1]]]},
+      {t:'note',text:'一个月有30天，如果在这里定义了30天每天刷什么，那么每天都会刷取不同的东西。如果定义了3天，那每三天一轮按照这个来刷取。如果只定义1天，那么每天都按照那个刷。'},
+      {t:'note warn',text:'这天没有设置任何任务，这意味着当周表排到这一天时此任务将会被跳过'}
+    ]),
+    T('学园交流会','🎓',true,[
+      {t:'switch',k:'EXCHANGE_EVENT_STATUS',label:'仅在 2 倍/3 倍奖励活动期间执行',val:true},
+      {t:'days',k:'EXCHANGE_HIGHEST_LEVEL',
+        cols:[{label:'学院',tip:'按学园交流会的学园选择界面排序：1 = 三一，2 = 格黑娜，3 = 千年。'},
+              {label:'关卡',tip:'-1 = 当前可扫荡的最后一个关卡，-2 = 倒数第二个关卡。'},
+              {label:'次数',tip:'每次执行时的扫荡次数。-1 = 最大次数，0 = 跳过。'}],
+        days:[[[true,1,-1,-1]],[[true,2,-1,-1]],[[true,3,-1,-1]]]}
+    ]),
+    T('特殊任务','📖',true,[
+      {t:'switch',k:'SPEICAL_EVENT_STATUS',label:'仅在 2 倍/3 倍奖励活动期间执行',val:true},
+      {t:'days',k:'SPECIAL_HIGHTEST_LEVEL',
+        cols:[{label:'委托',tip:'按特殊委托的委托选择界面排序：1 = 据点防御，2 = 物品回收。'},
+              {label:'关卡',tip:'-1 = 当前可扫荡的最后一个关卡，-2 = 倒数第二个关卡。'},
+              {label:'次数',tip:'每次执行时的扫荡次数。-1 = 最大次数，0 = 跳过。'}],
+        days:[[[true,1,-1,-1]]]}
+    ]),
+    T('战术大赛','⚔️',true),
+    T('邮件','✉️',true),
+    T('一键扫荡','⚡',true,[
+      {t:'switch',k:'DO_ONE_CLICK_RAID_ONLY_DURING_EVENT',label:'是否只在多倍率活动开启状态下执行',val:false},
+      {t:'switch',k:'DO_ONE_CLICK_RAID_ONLY_DURING_NORMAL_TRIPLE',label:'仅在多倍率活动期间执行（普通）',val:false},
+      {t:'switch',k:'DO_ONE_CLICK_RAID_ONLY_DURING_HARD_TRIPLE',label:'仅在多倍率活动期间执行（困难）',val:false},
+      {t:'days',k:'ONE_CLICK_RAID',
+        cols:[{label:'任务',tip:'点击一键快速战斗后，刷第几页的扫荡预设（任务几）。'},
+              {label:'次数',tip:'每次执行时的扫荡次数。-1 = 最大次数，0 = 跳过。'}],
+        days:[[[true,1,-1]]]},
+      {t:'note',text:'一键扫荡功能，需要先自己勾选设置扫荡关卡 并 手动扫荡一次保存勾选结果。这里任务几就是点击一键快速战斗后，刷第几页的一件扫荡预设'}
+    ]),
+    T('清momotalk','💬',true),
+    T('每日任务','✅',true)
+  ];
+}
+
+function shopTasks(){
+  return [
+    T('商店','🛒',true,[
+      {t:'switch',k:'SHOP_NORMAL_SWITCH',label:'普通商店购买开关',val:true},
+      {t:'num',k:'SHOP_NORMAL_REFRESH_TIME',label:'刷新次数（0～3）',val:0},
+      {t:'switch',k:'SHOP_NORMAL_BUYALL',label:'普通商店购买所有',val:false},
+      {t:'switch',k:'SHOP_CONTEST_SWITCH',label:'竞技场商店购买开关',val:true},
+      {t:'num',k:'SHOP_CONTEST_REFRESH_TIME',label:'刷新次数（0～3）',val:0},
+      {t:'switch',k:'SHOP_CONTEST_BUYALL',label:'竞技场商店购买所有',val:false},
+      {t:'note',text:'其中行数指普通商店里右侧物品的行，列指那一行里从左到右四个物品。如果某一行不买物品就把那一行不添加物品留空就行了'}
+    ]),
+    T('购买体力','💎',true,[
+      {t:'num',k:'BUY_AP_MAX_PRICE',label:'体力单价的最大值（包含）',val:30},
+      {t:'num',k:'BUY_AP_ADD_TIMES',label:'购买体力组数',val:1,tip:'BAAH 会点击加号，选中此数量的体力包后一次性购买。2 表示 240 AP。'},
+      {t:'note',text:'如果你在每日流程中添加了一个或多个购买体力流程，每次执行脚本时都会进行一次或多次如下规则的判断以抉择是否购买。请勿设置过高的单价阈值以防止意外情况发生。'}
+    ])
+  ];
+}
+
+var app = {
+  view:'home',
+  configName:'全套日常',
+  settingsTab:'appearance',
+  accent:'blue',
+  theme:'light',
+  lang:'zh',
+  bg:{url:null, opacity:83},
+  conn:{ok:false},
+  tools:{picType:'button', picFile:'BUTTON_COLLECT', brightness:21, pcmode:false},
+  run:{running:false, token:0, progress:0},
+  configs:{
+    '全套日常':{ server:'国服官服（简中）', updated:'12-04 22:10', active:0, pipelines:[
+      {name:'流程 1', tasks:dailyTasks()},
+      {name:'流程 2（示例：采购）', tasks:shopTasks()}
+    ]}
+  }
+};
+
+var LIB = ['商店','购买体力','总力战','大决战','战术考试','活动关卡','困难图扫荡','普通图扫荡','制造','挑战任务','战斗通行证','整合签到','活动一览','自定义任务','邮件','每日任务'];
+var ICONS = {'商店':'🛒','购买体力':'💎','总力战':'🏆','大决战':'🥇','战术考试':'📝','活动关卡':'🎪','困难图扫荡':'🔴','普通图扫荡':'🔵','制造':'🧪','挑战任务':'🧩','战斗通行证':'🎫','整合签到':'📅','活动一览':'📌','自定义任务':'🛠','邮件':'✉️','每日任务':'✅'};
+
+/* ================= 工具 ================= */
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+function tip(s){ return ' <span class="tip" title="' + esc(s) + '">ⓘ</span>'; }
+function cfg(){ return app.configs[app.configName]; }
+function pipe(){ return cfg().pipelines[cfg().active]; }
+function toast(msg){ var el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); clearTimeout(el._t); el._t=setTimeout(function(){el.classList.remove('show');},1700); }
+function $(id){ return document.getElementById(id); }
+
+function applyAccent(){
+  var a = ACCENTS.filter(function(x){return x.id===app.accent;})[0] || ACCENTS[6];
+  document.documentElement.style.setProperty('--accent', a.c);
+}
+function applyTheme(){
+  document.documentElement.dataset.theme = app.theme;
+}
+function applyBg(){
+  document.body.style.backgroundImage = app.bg.url
+    ? 'linear-gradient(rgba(255,255,255,' + (1-app.bg.opacity/100) + '),rgba(255,255,255,' + (1-app.bg.opacity/100) + ')), url(' + app.bg.url + ')'
+    : '';
+  document.body.classList.toggle('has-bg', !!app.bg.url);
+}
+
+/* ================= 卡片渲染 ================= */
+function fieldHTML(f){
+  if(f.t==='switch') return '<div class="field"><span class="lab">'+f.label+(f.tip?tip(f.tip):'')+'</span><label class="sw"><input type="checkbox" '+(f.val?'checked':'')+'><i></i></label></div>';
+  if(f.t==='num') return '<div class="field"><span class="lab">'+f.label+(f.tip?tip(f.tip):'')+'</span><input class="num" type="number" value="'+f.val+'"'+(f.min!=null?' min="'+f.min+'"':'')+(f.max!=null?' max="'+f.max+'"':'')+'></div>';
+  if(f.t==='note') return '<p class="'+(f.t.split(' ')[1]==='warn'?'note warn':'note')+'">'+f.text+'</p>';
+  if(f.t==='group') return '<div class="subgroup"><div class="subgroup-hd">'+f.title+'</div>'+f.fields.map(fieldHTML).join('')+'</div>';
+  if(f.t==='days') return daysHTML(f);
+  return '';
+}
+function daysHTML(f){
+  var h='<div class="days">';
+  f.days.forEach(function(rows,di){
+    h+='<div class="day-block"><div class="day-hd"><b>第 '+(di+1)+' 天</b><span>'+
+       '<button class="btn ghost tiny" data-a="row:add" data-di="'+di+'">＋ 添加关卡</button>'+
+       '<button class="btn ghost tiny" data-a="day:del" data-di="'+di+'">删除这天</button></span></div>';
+    h+='<table class="rows"><thead><tr><th style="width:38px">启用</th>';
+    f.cols.forEach(function(c){ h+='<th>'+c.label+(c.tip?tip(c.tip):'')+'</th>'; });
+    h+='<th style="width:34px"></th></tr></thead><tbody>';
+    rows.forEach(function(r,ri){
+      h+='<tr><td><input type="checkbox" '+(r[0]?'checked':'')+' data-a="row:on" data-di="'+di+'" data-ri="'+ri+'"></td>';
+      for(var ci=1;ci<r.length;ci++){
+        h+='<td><input class="num" type="number" value="'+r[ci]+'" data-a="row:val" data-di="'+di+'" data-ri="'+ri+'" data-ci="'+ci+'"></td>';
+      }
+      h+='<td><button class="btn ghost tiny" data-a="row:del" data-di="'+di+'" data-ri="'+ri+'">✕</button></td></tr>';
+    });
+    h+='</tbody></table></div>';
+  });
+  h+='<button class="btn ghost tiny" data-a="day:add">＋ 添加一天</button></div>';
+  return h;
+}
+function statusText(s){ return s==='run'?'执行中…':s==='done'?'完成':s==='stop'?'已中断':'待执行'; }
+function cardHTML(t, idx){
+  var has=t.fields && t.fields.length>0;
+  return '<div class="task '+(t.on?'':'off')+' '+(t.open?'open':'')+' '+(t.status==='run'?'run':'')+'" data-i="'+idx+'" data-name="'+esc(t.name)+'" draggable="true">'+
+    '<div class="task-hd">'+
+      '<span class="drag">⠿</span>'+
+      '<label data-a="task:toggle" data-i="'+idx+'"><input type="checkbox" '+(t.on?'checked':'')+'></label>'+
+      '<span class="task-ico">'+t.icon+'</span>'+
+      '<span class="task-name">'+esc(t.name)+'</span>'+
+      '<span class="pill" data-s="'+t.status+'">'+statusText(t.status)+'</span>'+
+      (has?'<span class="chevron">▶</span>':'')+
+    '</div>'+
+    (has?'<div class="task-body"><div class="task-body-in"><div class="task-body-pad">'+t.fields.map(fieldHTML).join('')+'</div></div></div>':'')+
+  '</div>';
+}
+
+/* ================= 首页 ================= */
+function renderHome(){
+  var names = Object.keys(app.configs);
+  var cards = names.map(function(n){
+    var c = app.configs[n];
+    return '<div class="cfg"><h3>'+esc(n)+'</h3>'+
+      '<div class="meta">'+esc(c.server)+' · '+c.pipelines.length+' 个任务列表 · '+c.updated+'</div>'+
+      '<div class="ops">'+
+        '<button class="btn tiny primary" data-a="cfg:open" data-n="'+esc(n)+'">进入</button>'+
+        '<button class="btn tiny" data-a="cfg:copy" data-n="'+esc(n)+'">复制</button>'+
+        '<button class="btn tiny danger" data-a="cfg:del" data-n="'+esc(n)+'">删除</button>'+
+      '</div></div>';
+  }).join('');
+  var hint = '<div class="banner"><span>💡</span><div><b>首次使用？</b>点「＋ 新建配置」会默认带上一套日常任务（登录、咖啡馆、课程表、社团、悬赏、交流会、特殊任务、战术大赛、邮件、一键扫荡、momotalk、每日任务），创建后可在卡片里逐项改。</div></div>';
+  $('view-home').innerHTML =
+    '<div class="home-wrap"><div class="home-main">'+
+      '<div class="view-title"><h2>配置</h2><span class="chip">'+names.length+' 个</span><div class="spacer"></div>'+
+      '<button class="btn primary" data-a="cfg:new">＋ 新建配置</button></div>'+
+      '<div class="warn-box"><b>BAAH 使用前提（很重要，先看这里）</b>'+
+        '<ul><li>模拟器分辨率请设置为 <b>1280×720、240 DPI</b>，最好关闭网络桥接功能</li>'+
+        '<li>游戏内：设置 → 游戏 → <b>技能动画</b> → 关</li>'+
+        '<li>游戏内：设置 → 图像 → <b>战斗时上下黑边</b> → 关</li>'+
+        '<li>PC 端：BAAH 需以管理员运行，关闭键盘按键 UI 提示，16:9 窗口化运行，长按 Esc 中断脚本</li></ul></div>'+
+      '<div class="cfg-grid">'+cards+
+        '<div class="cfg new" data-a="cfg:new"><span class="plus">＋</span><b>新建配置</b><span class="muted" style="font-size:12px;margin-top:4px">带默认日常任务</span></div>'+
+      '</div>'+hint+
+    '</div>'+
+    '<aside class="card about-card">'+
+      '<h3>关于</h3>'+
+      '<p><b>ArisDock（爱丽丝坞）</b> 是 BAAH 的配置与启动外壳：只读写 <span class="muted">BAAH_CONFIGS/*.json</span>、调用 BAAH 可执行文件，不修改 BAAH 本体。</p>'+
+      '<p><b>内核 BAAH</b>：碧蓝档案爱丽丝助手，开源（MIT）自动化脚本，支持国际服 / 日服 / 国服 / B服 / Steam / PC 日服，自动完成咖啡馆、课程表、悬赏、交流会、特殊任务、商店、总力战、推图、清红点等日常。</p>'+
+      '<p class="fine">非官方项目，与 BAAH 开发组无关；配置字段与官方逐项对齐，BAAH 更新后未知字段会原样保留、不覆盖。</p>'+
+      '<p class="fine">适配 BAAH 2.5.x · 当前检测到 <b>2.5.16</b></p>'+
+      '<div class="links"><a href="#" data-a="nav:settings">详细设置 →</a><a href="https://github.com/BlueArchiveArisHelper/BAAH" target="_blank">BAAH 仓库</a></div>'+
+    '</aside></div>';
+}
+
+/* ================= 编辑页 ================= */
+function renderEdit(){
+  var c = cfg();
+  var tabs = c.pipelines.map(function(p,i){
+    return '<button class="pipe '+(i===c.active?'on':'')+'" data-a="pipe:sel" data-i="'+i+'"><span class="dot"></span>'+esc(p.name)+'</button>';
+  }).join('');
+  var tasks = pipe().tasks.map(cardHTML).join('');
+  var okDot = app.conn.ok ? 'ok' : '';
+  $('view-edit').innerHTML =
+    '<button class="back" data-a="nav:home">← 返回配置列表</button>'+
+    '<div class="edit-head"><h2>'+esc(app.configName)+'</h2>'+
+      '<span class="chip">'+esc(c.server)+'</span>'+
+      '<span class="chip">BAAH 内核 · 无界面运行</span>'+
+    '</div>'+
+    '<div class="pipe-tabs">'+tabs+
+      '<button class="pipe add" data-a="pipe:add" title="添加流程">＋</button>'+
+      (c.pipelines.length>1?'<button class="btn tiny danger-b" data-a="pipe:del" title="删除本流程">删除本流程</button>':'')+
+      '<span class="muted" style="font-size:12px;margin-left:6px">只有高亮的一条会被 BAAH 执行（对应 TASK_ORDER_GROUP 的激活流程）</span>'+
+    '</div>'+
+    '<div class="edit-grid">'+
+      '<div class="tasks-pane">'+tasks+'</div>'+
+      '<aside class="rail">'+
+        '<div class="card conn-card"><h3><span class="dot '+okDot+'" id="connDot"></span><span id="connText">'+(app.conn.ok?'已连接 · 1280×720':'未连接')+'</span>'+
+          '<span style="margin-left:auto"><button class="btn tiny solid" data-a="conn:toggle">'+(app.conn.ok?'断开':'连接模拟器')+'</button></span></h3>'+
+          '<div class="hint" style="margin:0 0 4px">区服：'+esc(c.server)+'</div>'+
+          '<div class="hint" style="margin:0 0 4px">模拟器：MuMuPlayer.exe</div>'+
+          '<div class="hint" style="margin:0 0 10px">ADB：127.0.0.1:16384</div>'+
+          '<button class="btn tiny" data-a="nav:settings">连接与模拟器设置</button>'+
+        '</div>'+
+        '<div class="card logcard">'+
+          '<div class="log-head"><div class="log-tabs"><button class="on" data-a="logtab:run">运行日志</button><button data-a="logtab:hist">历史记录</button></div>'+
+          '<span style="margin-left:auto;display:flex;gap:4px"><button class="btn tiny ghost" data-a="log:clear">清空</button><button class="btn tiny ghost" data-a="log:fold">折叠</button></span></div>'+
+          '<div id="log"></div>'+
+          '<div id="logHist" class="hidden"><div class="log-empty">暂无历史记录<br>接入后端后按次保存</div></div>'+
+        '</div>'+
+      '</aside>'+
+    '</div>';
+  renderAddMenu();
+  updateCount();
+  restoreLog();
+}
+
+function renderAddMenu(){
+  var menu = $('addMenu');
+  menu.innerHTML = LIB.map(function(n){ return '<button data-a="task:add" data-n="'+esc(n)+'">'+(ICONS[n]||'•')+' '+esc(n)+'</button>'; }).join('');
+}
+
+/* ================= 设置页 ================= */
+var SET_TABS = [
+  {id:'appearance', ic:'🎨', name:'外观'},
+  {id:'notify', ic:'🔔', name:'通知'},
+  {id:'conn', ic:'🔌', name:'连接与模拟器'},
+  {id:'general', ic:'🧰', name:'通用'},
+  {id:'about', ic:'ℹ️', name:'关于'}
+];
+function segHTML(items, cur, act){
+  return '<div class="seg">'+items.map(function(it){ return '<button '+(it===cur?'class="on"':'')+' data-a="'+act+'" data-v="'+esc(it)+'">'+esc(it)+'</button>'; }).join('')+'</div>';
+}
+function swatchesHTML(){
+  return '<div class="swatches">'+ACCENTS.map(function(a){
+    return '<button class="swatch '+(a.id===app.accent?'on':'')+'" data-a="accent" data-v="'+a.id+'"><i style="background:'+a.c+'"></i>'+a.name+'</button>';
+  }).join('')+'</div>';
+}
+function secAppearance(){
+  var langs=['系统','简体中文','English','日本語'];
+  return '<div class="sec"><div class="sec-hd">语言</div><div class="lang-grid">'+
+    langs.map(function(l){ return '<button class="'+(l==='简体中文'?'on':'')+'" data-a="noop" data-v="'+esc(l)+'">'+esc(l)+'</button>'; }).join('')+
+    '</div><div class="desc">界面语言：跟随 BAAH 的 DATA/i18n（中文 / English / 日本語），任务名按 i18n key 自动翻译。</div></div>'+
+    '<div class="sec"><div class="sec-hd">主题</div><div class="theme-grid">'+
+    ['系统','浅色','深色'].map(function(x){ var cur = app.theme==='dark'?'深色':'浅色'; return '<button class="'+(x===cur?'on':'')+'" data-a="theme" data-v="'+x+'">'+x+'</button>'; }).join('')+
+    '</div></div>'+
+    '<div class="sec"><div class="sec-hd">强调色</div>'+swatchesHTML()+'<div class="desc">当前：'+ (ACCENTS.filter(function(x){return x.id===app.accent;})[0]||{}).name +'</div></div>'+
+    '<div class="sec"><div class="sec-hd">背景图片</div>'+
+      '<div class="field"><span class="lab">图片</span><span>'+
+        '<button class="btn tiny" data-a="bg:pick">选择背景图片</button> '+
+        '<button class="btn tiny ghost" data-a="bg:remove">移除背景</button></span></div>'+
+      '<div class="field"><span class="lab">背景不透明度</span><span style="display:flex;align-items:center;gap:10px">'+
+        '<input type="range" min="20" max="100" value="'+app.bg.opacity+'" data-a="bg:opacity" style="width:200px;accent-color:var(--accent)"><span class="chip" id="opCity">'+app.bg.opacity+'%</span></span></div>'+
+      '<div class="desc">背景图只存在本机，不写入 BAAH 配置；带背景时卡片使用半透明表面。</div></div>';
+}
+function secNotify(){
+  return '<div class="sec"><div class="sec-hd">通知</div>'+
+    '<div class="field"><span class="lab">任务成功时是否发送通知</span><label class="sw"><input type="checkbox" checked><i></i></label></div>'+
+    '<div class="field"><span class="lab">发生错误时是否发送通知</span><label class="sw"><input type="checkbox" checked><i></i></label></div>'+
+    '<div class="field"><span class="lab">是否启用API通知。自定义需注意关键字段格式</span><label class="sw"><input type="checkbox" checked><i></i></label></div>'+
+    '<div class="field"><span class="lab">请求方法</span><select class="sel" id="notiMethod"><option>GET</option><option>POST</option></select></div>'+
+    '<div class="field"><span class="lab">API通知Token</span><input class="txt" style="max-width:260px" value="sctp26023..."></div>'+
+    '<div class="field" style="align-items:flex-start"><span class="lab">API通知URL</span><input class="txt" id="notiUrl" value="https://sctapi.ftqq.com/[token].send?title=[title]&desp=[content]"></div>'+
+    '<div class="desc">可用占位符：[token]、[title]、[content]；Telegram URL 还包含 [chat_id]，请手动替换为你的聊天 ID。</div>'+
+    '<div class="preset-chips">'+
+      '<button class="preset" data-a="noti:preset" data-v="PushPlus">PushPlus <small>一键填入</small></button>'+
+      '<button class="preset" data-a="noti:preset" data-v="ServerChan">ServerChan <small>一键填入</small></button>'+
+      '<button class="preset" data-a="noti:preset" data-v="Telegram">Telegram Bot <small>一键填入</small></button>'+
+      '<a class="preset" href="https://sct.ftqq.com/r/13283" target="_blank">使用说明 ↗</a>'+
+    '</div>'+
+    '<div class="desc">POST 时才会显示：</div><div id="postArea" class="hidden">'+
+    '<textarea class="json" placeholder=\'{"Content-Type": "application/json;charset=utf-8","Authorization": "[token]"}\'></textarea>'+
+    '<textarea class="json" style="margin-top:8px" placeholder=\'{"token": "[token]", "title": "[title]", "content": "[content]"}\'></textarea></div>'+
+    '</div><div class="sec"><div class="sec-hd">邮件通知</div>'+
+    '<div class="field"><span class="lab">是否启用邮件通知，默认为QQ邮箱</span><label class="sw"><input type="checkbox"><i></i></label></div>'+
+    '<div class="field"><span class="lab">邮件账号/QQ号</span><input class="txt" style="max-width:260px"></div>'+
+    '<div class="field"><span class="lab">SMTP授权码</span><input class="txt" style="max-width:260px" type="password" value="********"></div>'+
+    '<div class="field"><span class="lab">自定义邮件发送服务器</span><label class="sw"><input type="checkbox"><i></i></label></div>'+
+    '<div class="desc">邮箱服务商提供的 SMTP 授权码，而非登录密码（QQ 邮箱称为授权码）。</div></div>';
+}
+function secConn(){
+  var servers = SERVERS.map(function(s){ return '<label><input type="radio" name="srv" '+(s===cfg().server?'checked':'')+'> '+esc(s)+'</label>'; }).join('');
+  return '<div class="sec"><div class="sec-hd">服务器配置</div><div class="radio-row">'+servers+'</div>'+
+    '<div class="desc">切换区服会同步图片资源路径（PIC_PATH）与游戏入口（ACTIVITY_PATH），与官方行为一致。</div></div>'+
+    '<div class="sec"><div class="sec-hd">模拟器 / 游戏程序配置</div>'+
+    '<div class="field"><span class="lab">模拟器路径</span><input class="txt" value="D:/Program Files/YXBlueArchive-12.0/shell/MuMuPlayer.exe"></div>'+
+    '<div class="field"><span class="lab">启动模拟器/游戏程序后等待完全启动的时间(秒)</span><input class="num" type="number" value="30"></div>'+
+    '<div class="field"><span class="lab">登录游戏超时时间（秒）</span><input class="num" type="number" value="600"></div>'+
+    '<div class="field"><span class="lab">登录超时后模拟器/游戏程序最多重启次数，0为不重启</span><input class="num" type="number" value="1"></div>'+
+    '<div class="field"><span class="lab">大版本更新时更新游戏包体（实验性功能）</span><label class="sw"><input type="checkbox"><i></i></label></div>'+
+    '<div class="field"><span class="lab">禁用ADB自动断开连接，适用于实体机/Shizuku/AVD</span><label class="sw"><input type="checkbox"><i></i></label></div></div>'+
+    '<div class="sec"><div class="sec-hd">连接（ADB）</div>'+
+    '<div class="field"><span class="lab">ADB IP</span><input class="txt" style="max-width:180px" value="127.0.0.1"></div>'+
+    '<div class="field"><span class="lab">ADB端口</span><input class="num" type="number" value="16384"></div>'+
+    '<div class="field"><span class="lab">直接使用序列号连接模拟器</span><label class="sw"><input type="checkbox"><i></i></label></div>'+
+    '<div class="field"><span class="lab">模拟器序列号，如emulator-5554</span><input class="txt" style="max-width:220px" value="emulator-5554"></div>'+
+    '<div class="field"><span class="lab">ADB路径</span><input class="txt" value="./tools/adb/adb.exe"></div></div>'+
+    '<div class="sec"><div class="sec-hd">运行结束后</div>'+
+    '<div class="field"><span class="lab">运行结束后关闭模拟器/游戏程序</span><label class="sw"><input type="checkbox" checked><i></i></label></div>'+
+    '<div class="field"><span class="lab">即使发生错误，也关闭</span><label class="sw"><input type="checkbox" checked><i></i></label></div>'+
+    '<div class="field"><span class="lab">运行结束后关闭模拟器内游戏</span><label class="sw"><input type="checkbox"><i></i></label></div>'+
+    '<div class="field"><span class="lab">运行结束后关闭BAAH</span><label class="sw"><input type="checkbox" checked><i></i></label></div></div>';
+}
+function secGeneral(){
+  return '<div class="sec"><div class="sec-hd">其他设置 <span class="muted">逐项对应官方「其他设置」</span></div>'+
+    '<div class="field"><span class="lab">点击后等待时间</span><input class="num" type="number" step="0.1" value="0.7"></div>'+
+    '<div class="field"><span class="lab">循环尝试次数</span><input class="num" type="number" value="9"></div>'+
+    '<div class="field"><span class="lab">循环等待时间</span><input class="num" type="number" step="0.1" value="0.6"></div>'+
+    '<div class="field"><span class="lab">滑动触发距离</span><input class="num" type="number" value="40"></div>'+
+    '<div class="field"><span class="lab">与区服绑定(40)</span><label class="sw"><input type="checkbox" checked><i></i></label></div>'+
+    '<div class="field"><span class="lab">截图模式</span><select class="sel"><option>pipe</option><option>png</option></select></div>'+
+    '<div class="field"><span class="lab">是否开启16:9通用画面比例兼容模式（实验性）</span><label class="sw"><input type="checkbox"><i></i></label></div>'+
+    '<div class="field"><span class="lab">是否输出日志到/DATA/LOGS/目录下</span><label class="sw"><input type="checkbox"><i></i></label></div>'+
+    '<div class="field"><span class="lab">截图文件名</span><input class="txt" style="max-width:200px" value="49e1ae8b.png"></div>'+
+    '<div class="field"><span class="lab">Aria2路径</span><input class="txt" value="./tools/aria2/aria2c.exe"></div>'+
+    '<div class="field"><span class="lab">任务开始前执行命令</span><input class="txt" placeholder="留空忽略"></div>'+
+    '<div class="field"><span class="lab">任务结束后执行命令</span><input class="txt" placeholder="留空忽略"></div>'+
+    '<div class="field"><span class="lab">脚本发生错误时重新执行当前配置文件的次数</span><input class="num" type="number" value="0"></div></div>';
+}
+function secAbout(){
+  return '<div class="sec"><div class="sec-hd">ArisDock</div>'+
+    '<p class="desc">BAAH 的轻量外壳：一个界面里管理配置、勾任务、跑日常。只读写 BAAH 的配置文件并调用 BAAH 本体，不改 BAAH 一行代码。</p>'+
+    '<div class="field"><span class="lab">BAAH 路径</span><input class="txt" value="E:/BAAH"></div>'+
+    '<div class="field"><span class="lab">打开 BAAH 原界面（逃生门）</span><button class="btn tiny">打开</button></div>'+
+    '<div class="field"><span class="lab">BAAH 版本</span><span><span class="chip accent">检测到 2.5.16</span> <span class="muted" style="font-size:12px">适配 2.5.x，不一致时首页提示</span></span></div></div>'+
+    '<div class="sec"><div class="sec-hd">关于 BAAH</div>'+
+    '<p class="desc">碧蓝档案爱丽丝助手（BAAH）是开源自动化脚本，支持国际服 / 日服 / 国服 / B服 / Steam / PC 日服，在模拟器或 PC 端自动完成每日任务：咖啡馆、课程表、悬赏、交流会、特殊任务、商店、竞技场、总力战、大决战、推图、清红点、游戏更新等。MIT 许可。</p>'+
+    '<div class="links"><a href="https://github.com/BlueArchiveArisHelper/BAAH" target="_blank">GitHub 仓库</a>　<a href="https://baah.sanmusen.top/" target="_blank">项目官网</a>　<a href="https://space.bilibili.com/7331920" target="_blank">Bilibili</a></div>'+
+    '<p class="desc" style="margin-top:10px">ArisDock 为非官方外壳，与 BAAH 开发组无隶属关系。配置字段与官方逐项对齐；BAAH 更新后新增字段会原样保留、不覆盖。</p></div>';
+}
+function renderTools(){
+  var quick = ['清momotalk','主线剧情','主线剧情第二部','短篇剧情','支线剧情','挑战任务','普通推图','困难推图','推活动关卡剧情和推图','活动一览'];
+  var files = {
+    button:['BUTTON_COLLECT','BUTTON_CONFIRMB','BUTTON_JUMP','BUTTON_HOME_ICON'],
+    page:['PAGE_HOME','PAGE_CAFE','PAGE_SHOP','PAGE_TIMETABLE'],
+    popup:['POPUP_NOTICE','POPUP_TASK_INFO','POPUP_SETTING_SELECT']
+  };
+  var list = files[app.tools.picType] || files.button;
+  $('view-tools').innerHTML =
+    '<div class="view-title"><h2>小工具</h2><span class="chip">与日常同级</span>'+
+      '<span class="spacer"></span><button class="btn" data-a="nav:edit">← 返回当前配置 · '+esc(app.configName)+'</button></div>'+
+    '<div class="desc" style="margin-top:-6px">逐项对应 BAAH 官方「小工具」页：快速调用单个任务 + 调试工具（截图、ADB、图片识别、亮度、加速器模式）。</div>'+
+
+    '<div class="card" style="margin-bottom:16px"><h3>快速调用（只跑这一个任务）</h3>'+
+      '<div class="quick-grid">'+quick.map(function(n){
+        return '<button data-a="tool:task" data-n="'+esc(n)+'">'+esc(n)+'</button>';
+      }).join('')+'</div>'+
+      '<div class="desc" style="margin:10px 0 0">和官方一样：单独执行某个任务，不动当前流程的顺序和开关。</div></div>'+
+
+    '<div class="card" style="margin-bottom:16px"><h3>调试</h3>'+
+      '<div class="tool-row">'+
+        '<button class="btn" data-a="tool:shot">截图</button>'+
+        '<button class="btn danger-b" data-a="tool:adb">重启ADB服务</button>'+
+        '<span class="muted" style="font-size:12px">截图用于确认 ADB 连接与截图模式；ADB 重启用于模拟器连不上时。</span>'+
+      '</div>'+
+      '<div class="tool-row">'+
+        '<span class="muted" style="font-size:13px">图片识别测试</span>'+
+        '<select class="sel" id="picType">'+
+          ['button','page','popup'].map(function(k){ return '<option value="'+k+'" '+(app.tools.picType===k?'selected':'')+'>'+k+'</option>'; }).join('')+
+        '</select>'+
+        '<select class="sel" id="picFile">'+
+          list.map(function(n){ return '<option '+(app.tools.picFile===n?'selected':'')+'>'+n+'</option>'; }).join('')+
+        '</select>'+
+        '<button class="btn tiny solid" data-a="tool:go">GO!</button>'+
+      '</div>'+
+      '<div class="tool-row">'+
+        '<button class="btn" data-a="tool:bright">查询亮度</button>'+
+        '<span class="muted" style="font-size:13px">亮度</span>'+
+        '<input class="num" type="number" id="brightNum" value="'+app.tools.brightness+'">'+
+        '<button class="btn" data-a="tool:setbright">设置亮度</button>'+
+      '</div>'+
+      '<div class="tool-row">'+
+        '<button class="btn '+(app.tools.pcmode?'':'')+'" data-a="tool:pcmode">'+(app.tools.pcmode?'退出加速器截图模式':'进入加速器截图模式')+'</button>'+
+        '<span class="muted" style="font-size:12px">PC 加速器（云游戏）下操作会定向到加速器窗口。</span>'+
+      '</div></div>'+
+
+    '<div class="card"><h3>其他</h3>'+
+      '<div class="tool-row">'+
+        '<button class="btn" data-a="tool:open">打开 BAAH 原界面</button>'+
+        '<button class="btn" data-a="tool:dir">打开 BAAH 目录</button>'+
+        '<span class="muted" style="font-size:12px">外壳没覆盖的页面（商店表格细调、崩溃报告管理器）直接回 BAAH 界面改。</span>'+
+      '</div></div>';
+}
+function renderSettings(){
+  var nav = SET_TABS.map(function(t){
+    return '<button class="'+(t.id===app.settingsTab?'on':'')+'" data-a="set:jump" data-v="'+t.id+'"><span class="ic">'+t.ic+'</span>'+t.name+'</button>';
+  }).join('');
+  var body = '<section id="sec-appearance"><h3 class="sec-title">外观 <span class="badge-scope">所有配置共用</span></h3>'+secAppearance()+'</section>'+
+             '<section id="sec-conn"><h3 class="sec-title">连接与模拟器 <span class="badge-scope cur">当前配置：'+esc(app.configName)+'</span></h3>'+secConn()+'</section>'+
+             '<section id="sec-notify"><h3 class="sec-title">通知 <span class="badge-scope cur">当前配置</span></h3>'+secNotify()+'</section>'+
+             '<section id="sec-general"><h3 class="sec-title">通用 <span class="badge-scope cur">当前配置</span></h3>'+secGeneral()+'</section>'+
+             '<section id="sec-about"><h3 class="sec-title">关于 <span class="badge-scope">全局</span></h3>'+secAbout()+'</section>';
+  $('view-settings').innerHTML = '<div class="view-title"><h2>设置</h2><span class="chip">ArisDock</span>'+
+      '<span class="spacer"></span><button class="btn" data-a="nav:edit">← 返回当前配置 · '+esc(app.configName)+'</button></div>'+
+    '<div class="settings-wrap"><aside class="side-nav">'+
+      '<div class="nav-group">全局（所有配置共用）</div>'+
+      '<button data-a="set:jump" data-v="appearance"><span class="ic">🎨</span>外观</button>'+
+      '<button data-a="set:jump" data-v="about"><span class="ic">ℹ️</span>关于</button>'+
+      '<div class="nav-group">当前配置 · '+esc(app.configName)+'</div>'+
+      '<button data-a="set:jump" data-v="conn"><span class="ic">🔌</span>连接与模拟器</button>'+
+      '<button data-a="set:jump" data-v="notify"><span class="ic">🔔</span>通知</button>'+
+      '<button data-a="set:jump" data-v="general"><span class="ic">🧰</span>通用</button>'+
+      '</aside>'+
+      '<div class="settings-main" id="settingsMain">'+body+'</div></div>';
+  bindSettingsSpy();
+}
+function bindSettingsSpy(){
+  window.removeEventListener('scroll', settingsSpy);
+  window.addEventListener('scroll', settingsSpy, {passive:true});
+  setTimeout(settingsSpy, 60);
+}
+function settingsSpy(){
+  if(app.view!=='settings') return;
+  var ids=['appearance','notify','conn','general','about'];
+  var y=window.scrollY+160, cur=ids[0];
+  ids.forEach(function(id){ var el=document.getElementById('sec-'+id); if(el && el.offsetTop<=y) cur=id; });
+  app.settingsTab=cur;
+  Array.prototype.forEach.call(document.querySelectorAll('.side-nav button[data-a="set:jump"]'), function(b){
+    b.classList.toggle('on', b.dataset.v===cur);
+  });
+}
+
+/* ================= 导航 ================= */
+function go(view){
+  app.view = view;
+  ['home','edit','tools','settings'].forEach(function(v){ $('view-'+v).classList.toggle('on', v===view); });
+  $('actionbar').classList.toggle('on', view==='edit');
+  if(view==='home') renderHome();
+  if(view==='edit') renderEdit();
+  if(view==='tools') renderTools();
+  if(view==='settings') renderSettings();
+  updateCrumb();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function updateCrumb(){
+  var parts = ['<button class="back" data-a="nav:home" style="margin:0">首页</button>'];
+  if(app.view==='edit') parts.push('<span>/</span><b>'+esc(app.configName)+'</b>');
+  if(app.view==='settings') parts.push('<span>/</span><b>设置</b>');
+  if(app.view==='tools') parts.push('<span>/</span><b>小工具</b>');
+  $('crumb').innerHTML = parts.join(' ');
+}
+
+/* ================= 日志 ================= */
+var LOGS = [];
+function log(msg, cls){
+  var now = new Date();
+  var t = [now.getHours(),now.getMinutes(),now.getSeconds()].map(function(n){return String(n).padStart(2,'0');}).join(':');
+  LOGS.push({t:t, msg:msg, cls:cls||''});
+  var el = $('log'); if(!el) return;
+  var div = document.createElement('div');
+  div.className='ln';
+  div.innerHTML = '<span class="t">'+t+'</span> '+(cls?'<span class="'+cls+'">':'')+esc(msg)+(cls?'</span>':'');
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+function restoreLog(){
+  var el = $('log'); if(!el) return;
+  el.innerHTML = '';
+  LOGS.forEach(function(l){
+    var div = document.createElement('div');
+    div.className='ln';
+    div.innerHTML = '<span class="t">'+l.t+'</span> '+(l.cls?'<span class="'+l.cls+'">':'')+esc(l.msg)+(l.cls?'</span>':'');
+    el.appendChild(div);
+  });
+  el.scrollTop = el.scrollHeight;
+}
+
+/* ================= 运行 ================= */
+function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+function setProgress(p){ $('progress').style.width = p + '%'; }
+
+async function run(){
+  if(app.run.running){
+    app.run.token++; app.run.running=false;
+    $('runBtn').textContent='▶ 开始任务'; $('runBtn').className='btn primary'; $('runBtn').dataset.a='run';
+    pipe().tasks.forEach(function(t){ if(t.status==='run') t.status='stop'; });
+    renderEdit(); log('用户中断执行','er'); toast('已停止'); return;
+  }
+  var list = pipe().tasks.filter(function(t){return t.on;});
+  if(!list.length){ toast('没有勾选任何任务'); return; }
+  app.run.running=true; var my=++app.run.token;
+  $('runBtn').textContent='■ 停止'; $('runBtn').className='btn stop';
+  list.forEach(function(t){ t.status='idle'; });
+  renderEdit();
+  log('开始执行「'+pipe().name+'」，共 '+list.length+' 个任务','ac');
+  var done=0;
+  for(var i=0;i<list.length;i++){
+    if(my!==app.run.token) break;
+    var t = list[i];
+    t.status='run'; renderEdit();
+    log('开始执行 '+t.name+' …');
+    await sleep(700);
+    if(my!==app.run.token){ t.status='stop'; renderEdit(); break; }
+    t.status='done'; done++;
+    renderEdit();
+    log(t.name+' 完成','ok');
+    setProgress(Math.round(done/list.length*100));
+    await sleep(160);
+  }
+  if(my===app.run.token){
+    app.run.running=false;
+    $('runBtn').textContent='▶ 开始任务'; $('runBtn').className='btn primary';
+    log('全部任务执行结束','ok'); toast('全部任务完成'); setProgress(100);
+    setTimeout(function(){ setProgress(0); }, 1200);
+  }
+}
+
+/* ================= 模态框 ================= */
+function openModal(html){
+  $('modalSlot').innerHTML = '<div class="modal">'+html+'</div>';
+  $('overlay').classList.add('on');
+}
+function closeModal(){ $('overlay').classList.remove('on'); }
+
+var WIZ = {step:0, name:'新配置', server:SERVERS[0], emu:'D:/Program Files/YXBlueArchive-12.0/shell/MuMuPlayer.exe', tpl:'默认日常（推荐）'};
+function newConfigModal(){
+  WIZ = {step:0, name:'新配置', server:SERVERS[0], emu:'D:/Program Files/YXBlueArchive-12.0/shell/MuMuPlayer.exe', tpl:'默认日常（推荐）'};
+  renderWizard();
+}
+function renderWizard(){
+  var s = WIZ.step;
+  var steps = '<div class="wizard-steps">'+[0,1,2].map(function(i){ return '<span class="'+(i<=s?'on':'')+'"></span>'; }).join('')+'</div>';
+  var body = '';
+  if(s===0){
+    body = '<h3>欢迎使用 ArisDock</h3><div class="muted">第 1 步 / 共 3 步 · 命名与区服（BAAH 配置文件）</div>'+
+      '<div class="row"><label>配置名称</label><input class="txt" id="wizName" style="max-width:240px" value="'+esc(WIZ.name)+'"></div>'+
+      '<div class="row"><label>区服</label><select class="sel" id="wizServer" style="max-width:260px">'+
+        SERVERS.map(function(x){ return '<option '+(x===WIZ.server?'selected':'')+'>'+esc(x)+'</option>'; }).join('')+'</select></div>'+
+      '<div class="desc">区服会同步图片资源路径与游戏入口（与官方行为一致），之后可在「设置 → 连接与模拟器」修改。</div>'+
+      '<div class="foot"><button class="btn" data-a="modal:close">取消</button><button class="btn primary" data-a="wiz:next">下一步 →</button></div>';
+  } else if(s===1){
+    body = '<h3>模拟器 / 游戏程序</h3><div class="muted">第 2 步 / 共 3 步 · 启动路径（可稍后再改）</div>'+
+      '<div class="row"><label>模拟器路径</label><input class="txt" id="wizEmu" style="max-width:280px" value="'+esc(WIZ.emu)+'"></div>'+
+      '<div class="desc">填你启动游戏用的 exe，例如 MuMuPlayer.exe；PC 端填游戏本体 exe。ADB 默认 127.0.0.1:16384。</div>'+
+      '<div class="foot"><button class="btn" data-a="wiz:prev">← 上一步</button><button class="btn primary" data-a="wiz:next">下一步 →</button></div>';
+  } else {
+    body = '<h3>选择初始任务</h3><div class="muted">第 3 步 / 共 3 步 · 默认带一套能直接跑的日常</div>'+
+      '<div class="radio-row" style="flex-direction:column;align-items:flex-start">'+
+        ['默认日常（推荐）','全量（含商店 / 购买体力）','空白配置'].map(function(x){ return '<label><input type="radio" name="wizTpl" value="'+x+'" '+(x===WIZ.tpl?'checked':'')+'> '+x+'</label>'; }).join('')+
+      '</div>'+
+      '<div class="desc">默认日常：登录 / 咖啡馆 / 课程表 / 社团 / 每日免费奖励 / 悬赏 / 交流会 / 特殊任务 / 战术大赛 / 邮件 / 一键扫荡 / momotalk / 每日任务。</div>'+
+      '<div class="foot"><button class="btn" data-a="wiz:prev">← 上一步</button><button class="btn primary" data-a="wiz:create">创建并进入</button></div>';
+  }
+  openModal(steps + body);
+}
+
+/* ================= 事件 ================= */
+document.addEventListener('click', function(e){
+  var b = e.target.closest('[data-a]'); if(!b) return;
+  var a = b.dataset.a;
+  if(a==='nav:home'){ go('home'); }
+  else if(a==='nav:settings'){ if(app.view!=='settings'){ app._back = app.view; } go('settings'); }
+  else if(a==='nav:edit'){ if(app.configs[app.configName]) go('edit'); else toast('请先选择一个配置'); }
+  else if(a==='nav:tools'){ go('tools'); }
+  else if(a && a.indexOf('tool:')===0){
+    var names={'tool:shot':'截图','tool:adb':'重启ADB服务','tool:bright':'查询亮度','tool:setbright':'设置亮度','tool:pcmode':'加速器截图模式','tool:open':'打开 BAAH 原界面','tool:dir':'打开 BAAH 目录','tool:go':'图片识别测试','tool:task':'快速调用'};
+    var label = names[a] || a;
+    if(a==='tool:task') label = '快速调用「'+ (b.dataset.n||'') + '」';
+    if(a==='tool:setbright') label = '设置亮度 ' + (($('brightNum')||{}).value||'');
+    if(a==='tool:pcmode'){ app.tools.pcmode = !app.tools.pcmode; renderTools(); }
+    if(a==='tool:go') label = '识别测试 ' + app.tools.picType + '/' + app.tools.picFile;
+    toast(label + ' · 原型仅演示');
+    log('[小工具] ' + label + '（原型未执行）','ac');
+  }
+  else if(a==='cfg:open'){ app.configName=b.dataset.n; go('edit'); }
+  else if(a==='cfg:new'){ newConfigModal(); }
+  else if(a==='wiz:next'){
+    if(WIZ.step===0){ WIZ.name=($('wizName').value||'新配置').trim(); WIZ.server=$('wizServer').value; }
+    if(WIZ.step===1){ WIZ.emu=$('wizEmu').value; }
+    WIZ.step = Math.min(2, WIZ.step+1); renderWizard();
+  }
+  else if(a==='wiz:prev'){ WIZ.step = Math.max(0, WIZ.step-1); renderWizard(); }
+  else if(a==='wiz:create'){
+    var tplEl = document.querySelector('input[name="wizTpl"]:checked');
+    var tpl = tplEl ? tplEl.value : '默认日常（推荐）';
+    var name = WIZ.name || '新配置';
+    if(app.configs[name]){ toast('名称已存在'); return; }
+    var tasks = tpl.indexOf('空白')>=0 ? [] : (tpl.indexOf('全量')>=0 ? dailyTasks().concat(shopTasks()) : dailyTasks());
+    app.configs[name] = { server:WIZ.server, updated:'刚刚', active:0, pipelines:[{name:'流程 1', tasks:tasks}] };
+    app.configName = name;
+    closeModal(); go('edit'); toast('已创建「'+name+'」');
+  }
+  else if(a==='modal:close'){ closeModal(); }
+  else if(a==='cfg:copy'){
+    var n=b.dataset.n, nn=n+' - 副本';
+    app.configs[nn]=JSON.parse(JSON.stringify(app.configs[n])); toast('已复制为 '+nn); renderHome();
+  }
+  else if(a==='cfg:del'){
+    var d=b.dataset.n;
+    if(Object.keys(app.configs).length<=1){ toast('至少保留一个配置'); return; }
+    if(confirm('删除配置「'+d+'」？')){ delete app.configs[d]; toast('已删除'); renderHome(); }
+  }
+  else if(a==='cfg:create'){
+    var name=($('newName').value||'新配置').trim();
+    if(app.configs[name]){ toast('名称已存在'); return; }
+    var tpl=$('newTpl').value;
+    app.configs[name]={ server:$('newServer').value, updated:'刚刚', active:0, pipelines:[{name:'流程 1', tasks: tpl.indexOf('空白')>=0?[]: dailyTasks()}] };
+    closeModal(); go('home'); toast('已创建「'+name+'」');
+  }
+  else if(a==='pipe:sel'){ cfg().active=+b.dataset.i; renderEdit(); updateCount(); }
+  else if(a==='pipe:add'){ cfg().pipelines.push({name:'流程 '+(cfg().pipelines.length+1), tasks:[]}); cfg().active=cfg().pipelines.length-1; renderEdit(); }
+  else if(a==='pipe:del'){
+    if(cfg().pipelines.length<=1) return;
+    cfg().pipelines.splice(cfg().active,1); cfg().active=Math.max(0,cfg().active-1); renderEdit();
+  }
+  else if(a==='task:toggle'){ e.stopPropagation(); }
+  else if(a==='task:add'){ pipe().tasks.push(T(b.dataset.n, ICONS[b.dataset.n]||'•', true)); hideMenu(); renderEdit(); toast('已添加 '+b.dataset.n); }
+  else if(a==='sel:all'){ pipe().tasks.forEach(function(t){t.on=true;}); renderEdit(); }
+  else if(a==='sel:none'){ pipe().tasks.forEach(function(t){t.on=false;}); renderEdit(); }
+  else if(a==='sel:collapse'){ var any=pipe().tasks.some(function(t){return t.open;}); pipe().tasks.forEach(function(t){t.open=!any;}); renderEdit(); }
+  else if(a==='menu:add'){ e.stopPropagation(); $('addMenu').classList.toggle('hidden'); }
+  else if(a==='save'){ toast('保存成功'); }
+  else if(a==='run'){ run(); }
+  else if(a==='log:clear'){ LOGS=[]; $('log').innerHTML=''; }
+  else if(a==='conn:toggle'){
+    app.conn.ok=!app.conn.ok;
+    var d0=$('connDot'); if(d0) d0.classList.toggle('ok',app.conn.ok);
+    var t0=$('connText'); if(t0) t0.textContent = app.conn.ok?'已连接 · 1280×720':'未连接';
+    b.textContent = app.conn.ok?'断开':'连接模拟器';
+    log(app.conn.ok?'已连接 127.0.0.1:16384':'已断开连接', app.conn.ok?'ok':'');
+  }
+  else if(a==='set:jump'){
+    var target = document.getElementById('sec-'+b.dataset.v);
+    if(target) target.scrollIntoView({behavior:'smooth', block:'start'});
+    app.settingsTab = b.dataset.v;
+    Array.prototype.forEach.call(document.querySelectorAll('.side-nav button[data-a="set:jump"]'), function(x){ x.classList.toggle('on', x===b); });
+  }
+  else if(a==='log:fold'){
+    var lc = document.querySelector('.logcard');
+    if(lc){ lc.classList.toggle('folded'); b.textContent = lc.classList.contains('folded') ? '展开' : '折叠'; }
+  }
+  else if(a==='logtab:run' || a==='logtab:hist'){
+    var isRun = b.dataset.a === 'logtab:run';
+    var le = $('log'), he = $('logHist');
+    if(le) le.classList.toggle('hidden', !isRun);
+    if(he) he.classList.toggle('hidden', isRun);
+    Array.prototype.forEach.call(document.querySelectorAll('.log-tabs button'), function(x){ x.classList.toggle('on', x===b); });
+  }
+  else if(a==='accent'){ app.accent=b.dataset.v; applyAccent(); renderSettings(); }
+  else if(a==='theme'){ app.theme = b.dataset.v==='深色'?'dark':(b.dataset.v==='浅色'?'light':app.theme); applyTheme(); renderSettings(); }
+  else if(a==='bg:pick'){ $('bgFile').click(); }
+  else if(a==='bg:remove'){ app.bg.url=null; applyBg(); toast('已移除背景'); }
+  else if(a==='noti:preset'){
+    var urls={
+      'PushPlus':'http://www.pushplus.plus/send?token=[token]&title=[title]&content=[content]&template=txt',
+      'ServerChan':'https://sctapi.ftqq.com/[token].send?title=[title]&desp=[content]',
+      'Telegram':'https://api.telegram.org/bot[token]/sendMessage?chat_id=[chat_id]&text=[content]'
+    };
+    var u=$('notiUrl'); if(u) u.value=urls[b.dataset.v]||u.value;
+    toast('已填入 '+b.dataset.v+' 地址');
+  }
+  else if(a==='row:add'||a==='day:add'||a==='row:del'||a==='day:del'){
+    var di=+b.dataset.di, ri=+b.dataset.ri, f=null;
+    pipe().tasks.forEach(function(t){ (t.fields||[]).forEach(function(x){ if(x.t==='days') f=f||x; }); });
+    if(f){
+      if(a==='day:add') f.days.push([[true,1,-1,-1].slice(0,f.cols.length+1)]);
+      if(a==='day:del' && f.days.length>1) f.days.splice(di,1);
+      if(a==='row:add') f.days[di].push([true,1,-1,-1].slice(0,f.cols.length+1));
+      if(a==='row:del') f.days[di].splice(ri,1);
+      var openIdx=[]; pipe().tasks.forEach(function(t,i){ if(t.open) openIdx.push(i); });
+      renderEdit();
+      openIdx.forEach(function(i){ var el=document.querySelector('.task[data-i="'+i+'"]'); if(el){ el.classList.add('open'); } });
+    }
+  }
+  else if(a==='theme:toggle'){ app.theme = app.theme==='dark'?'light':'dark'; applyTheme(); if(app.view==='settings') renderSettings(); }
+  else if(a==='lang:zh'||a==='lang:en'||a==='lang:jp'){
+    Array.prototype.forEach.call(document.querySelectorAll('#langSeg button'),function(x){x.classList.remove('on');});
+    b.classList.add('on'); toast('i18n 在 M2 接入（跟随 BAAH 的 DATA/i18n）');
+  }
+});
+
+document.addEventListener('click', function(e){
+  if(e.target.closest('[data-a="task:toggle"]')) return;
+  var hd = e.target.closest('.task-hd');
+  if(!hd) return;
+  var card = hd.closest('.task'); var i=+card.dataset.i;
+  var t = pipe().tasks[i]; if(!t || !t.fields || !t.fields.length) return;
+  t.open = !t.open; card.classList.toggle('open', t.open);
+});
+document.addEventListener('change', function(e){
+  var card = e.target.closest('.task'); if(!card) return;
+  var t = pipe().tasks[+card.dataset.i]; if(!t) return;
+  if(e.target.dataset.a==='task:toggle'){
+    t.on = e.target.checked; card.classList.toggle('off', !t.on); updateCount();
+  }
+  if(e.target.dataset.a==='row:on'){
+    var di=+e.target.dataset.di, ri=+e.target.dataset.ri;
+    (t.fields||[]).forEach(function(f){ if(f.t==='days' && f.days[di]) f.days[di][ri][0]=e.target.checked; });
+  }
+});
+document.addEventListener('input', function(e){
+  var card = e.target.closest('.task'); if(!card) return;
+  var t = pipe().tasks[+card.dataset.i]; if(!t) return;
+  if(e.target.dataset.a==='row:val'){
+    var di=+e.target.dataset.di, ri=+e.target.dataset.ri, ci=+e.target.dataset.ci;
+    (t.fields||[]).forEach(function(f){ if(f.t==='days' && f.days[di] && f.days[di][ri]) f.days[di][ri][ci]=+e.target.value; });
+  }
+});
+document.addEventListener('change', function(e){
+  if(e.target.id==='picType'){ app.tools.picType=e.target.value; app.tools.picFile=({button:'BUTTON_COLLECT',page:'PAGE_HOME',popup:'POPUP_NOTICE'})[e.target.value]; renderTools(); }
+  if(e.target.id==='picFile'){ app.tools.picFile=e.target.value; }
+  if(e.target.id==='brightNum'){ app.tools.brightness=+e.target.value; }
+  if(e.target.id==='notiMethod'){
+    var pa=$('postArea'); if(pa) pa.classList.toggle('hidden', e.target.value!=='POST');
+  }
+});
+document.addEventListener('input', function(e){
+  if(e.target.id==='bgOpacity'){ app.bg.opacity=+e.target.value; applyBg(); var c=$('opCity'); if(c) c.textContent=app.bg.opacity+'%'; }
+  if(e.target.id==='bgFile'){}
+});
+
+/* 背景图 */
+$('bgFile').addEventListener('change', function(e){
+  var f=e.target.files[0]; if(!f) return;
+  app.bg.url = URL.createObjectURL(f); applyBg(); toast('背景已更新');
+});
+
+function hideMenu(){ $('addMenu').classList.add('hidden'); }
+document.addEventListener('click', function(){ hideMenu(); });
+$('overlay').addEventListener('click', function(e){ if(e.target===$('overlay')) closeModal(); });
+
+/* 拖拽排序 */
+var dragEl=null;
+document.addEventListener('dragstart', function(e){
+  var t=e.target.closest('.task'); if(t){ dragEl=t; t.style.opacity='.4'; }
+});
+document.addEventListener('dragend', function(e){
+  if(dragEl){ dragEl.style.opacity=''; }
+  if(dragEl){ syncOrder(); }
+  dragEl=null;
+});
+document.addEventListener('dragover', function(e){
+  if(!dragEl) return;
+  var over=e.target.closest('.task'); if(!over || over===dragEl) return;
+  e.preventDefault();
+  if(over.compareDocumentPosition(dragEl) & Node.DOCUMENT_POSITION_FOLLOWING) over.after(dragEl); else over.before(dragEl);
+});
+function syncOrder(){
+  var box=document.querySelector('.tasks-pane'); if(!box) return;
+  var order=Array.prototype.map.call(box.children,function(el){return +el.dataset.i;});
+  var arr=pipe().tasks, out=[];
+  order.forEach(function(i){ if(arr[i]) out.push(arr[i]); });
+  if(out.length===arr.length) pipe().tasks=out;
+  renderEdit();
+}
+
+function updateCount(){
+  var n=pipe().tasks.filter(function(t){return t.on;}).length;
+  var c=$('countChip'); if(c) c.textContent='已选 '+n+' / '+pipe().tasks.length+' 个任务';
+}
+
+/* 启动 */
+applyAccent(); applyTheme(); applyBg();
+go('home');
+log('ArisDock 原型 v0.2 · 演示界面，未连接 BAAH','ac');
+log('配置：全套日常（国服 · MuMu · 127.0.0.1:16384）');
+</script>
+</body>
+</html>

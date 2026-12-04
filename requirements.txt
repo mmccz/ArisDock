@@ -1,0 +1,7 @@
+# 核心（配置管理 / 运行 / 日志）只用 Python 标准库，无需安装依赖。
+# 小工具里的「图片识别测试」需要 OpenCV：
+opencv-python>=4.8
+numpy>=1.26
+
+# 打包（可选）：
+# pyinstaller>=6.0
