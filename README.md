@@ -37,10 +37,13 @@
 
 ### 方式 A：下载发布包（推荐）
 
-1. 到 Releases 下载 `ArisDock-windows.zip` 并解压
-2. 双击 `ArisDock.exe`
+1. 到 Releases 下载 `ArisDock-windows.zip`，解压到**纯英文路径**（例如 `C:\ArisDock`）
+2. 双击 `ArisDock.exe` —— 会直接打开一个独立窗口（WebView2），不经过浏览器标签页
 3. 首次启动若没找到 BAAH：按引导选择 GitHub 自动下载，或手动指定已有 BAAH 目录
 4. 进入配置 → 勾任务 → 开始任务
+
+> 独立窗口依赖 .NET，**安装路径不能含中文**。放在中文路径下启动会弹提示并改用浏览器；
+> 想用独立窗口请把文件夹移到 `C:\ArisDock` 这类纯英文路径。源码方式运行不受此限。
 
 ### 方式 B：源码运行
 
