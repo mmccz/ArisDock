@@ -1,4 +1,4 @@
-/* ArisDock 前端：静态数据（任务图标、区服、字段模板）。按 <script> 顺序加载，无构建。 */
+/* ArisDock frontend: static data (task icons, server labels, field templates). Loaded in <script> order, no build step. */
 
 var ICONS = {
   '登录游戏':'🔑','咖啡馆':'☕','课程表':'🗓','社团':'🏫','每日免费奖励':'🎁','悬赏通缉':'🎯',
@@ -14,7 +14,7 @@ var SERVER_LABELS = [
   ['PC_STEAM','STEAM (Windows)'], ['PC_STEAM_EN','STEAM_EN (Windows)'], ['PC_EXE_JP','日服（日语） (PC Windows)']
 ];
 
-/* ---------- 字段模板（与官方页面逐项对应；值从 config 读取） ---------- */
+/* ---------- Field templates (one-to-one with the official pages; values are read from config) ---------- */
 var TASK_SCHEMA = {
   '登录游戏': [],
   '清momotalk': [],

@@ -1,4 +1,4 @@
-"""小工具：ADB 截图 / 重启 / 亮度（真实执行）。"""
+"""Small helpers: ADB screenshot / restart / brightness (actually executed)."""
 from __future__ import annotations
 
 import subprocess

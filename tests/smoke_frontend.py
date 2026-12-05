@@ -1,11 +1,11 @@
-"""前端冒烟：无头 Edge/Chrome 加载真实页面，检查五个视图与中英日切换。
+"""Frontend smoke test: headless Edge/Chrome loads the real page and checks the five views and the zh/en/ja switch.
 
-    python -X utf8 tests/smoke_frontend.py           # 没浏览器时 SKIP（退出码 0）
-    python -X utf8 tests/smoke_frontend.py --strict  # 没浏览器算失败（CI 用）
+    python -X utf8 tests/smoke_frontend.py           # SKIP when no browser is available (exit code 0)
+    python -X utf8 tests/smoke_frontend.py --strict  # a missing browser counts as failure (used by CI)
 
-不依赖 pytest，也不碰真实 BAAH：在临时目录里造 BAAH.exe（空文件）+ 两份默认配置，
-用 server.http_app.make_server 起一个随机端口，再用浏览器的 --dump-dom 取回
-web/__smoke.html 写下的检查结果。跑完还原 data/，不留痕。
+Does not need pytest and never touches a real BAAH: it creates BAAH.exe (an empty file) plus two default
+configs in a temp directory, starts server.http_app.make_server on a random port, then pulls back the check
+results that web/__smoke.html wrote out via the browser's --dump-dom. data/ is restored afterwards, leaving no trace.
 """
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ def find_browser() -> str | None:
 def _make_baah(root: Path) -> Path:
     baah = root / "BAAH"
     (baah / "BAAH_CONFIGS").mkdir(parents=True)
-    (baah / "BAAH.exe").write_bytes(b"")  # inspect_install 只认这个文件名
+    (baah / "BAAH.exe").write_bytes(b"")  # inspect_install only recognizes this file name
     (baah / "DATA" / "CONFIGS").mkdir(parents=True)
     (baah / "DATA" / "CONFIGS" / "software_config.json").write_text(
         json.dumps({"NOWVERSION": "9.9.9"}), encoding="utf-8"

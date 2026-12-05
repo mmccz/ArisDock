@@ -1,4 +1,4 @@
-/* ArisDock 前端：配置编辑页、日志/历史、保存。 */
+/* ArisDock frontend: config edit page, log/history, save. */
 
 function renderEdit() {
   var tabs = app.pipes.map(function (p, i) {
@@ -27,11 +27,13 @@ function renderEdit() {
           '<div id="log"></div><div id="logHist" class="hidden"><div class="log-empty">' + tr('暂无历史记录') + '</div></div></div>' +
       '</aside></div>';
   renderAddMenu();
-  log('已读取 ' + app.configName + '.json（' + pipe().tasks.length + ' 个任务，' + app.pipes.length + ' 个流程）', 'ac');
+  log(logText({ code: 'CONFIG_LOADED',
+    params: { name: app.configName, tasks: pipe().tasks.length, pipes: app.pipes.length },
+    msg: '已读取 ' + app.configName + '.json（' + pipe().tasks.length + ' 个任务，' + app.pipes.length + ' 个流程）' }), 'ac');
   updateCount();
 }
 
-/* ---------- 渲染：设置 ---------- */
+/* ---------- Render: settings ---------- */
 
 function loadHistory() {
   var box = $('logHist'); if (!box) return;
@@ -50,7 +52,7 @@ function loadHistory() {
 function openHistoryFile(name) {
   var box = $('logHist'); if (!box) return;
   fetch('/api/history/file?file=' + encodeURIComponent(name)).then(function (r) { return r.json(); }).then(function (d) {
-    if (d.error) { box.innerHTML = '<div class="log-empty">' + esc(d.error) + '</div>'; return; }
+    if (d.error) { box.innerHTML = '<div class="log-empty">' + esc(errText(d)) + '</div>'; return; }
     box.innerHTML = '<div class="hist-head"><button class="btn tiny" data-a="history:back">← ' + tr('列表') + '</button><span class="muted">' + esc(d.name) + '</span></div>' +
       '<pre class="hist-pre">' + esc(d.text) + '</pre>';
   });
@@ -100,10 +102,11 @@ function save() {
   fetch('/api/config/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: app.configName, patch: patch }) })
     .then(function (r) { return r.json(); })
     .then(function (d) {
-      if (d.error) { toast(tr('保存失败：') + d.error); log('保存失败：' + d.error, 'er'); return; }
+      if (d.error) { toast(tr('保存失败：') + errText(d)); log('保存失败：' + errText(d), 'er'); return; }
       var bak = (d.backup || '').split(/[\\/]/).pop();
       toast(tr('已保存 · 备份') + ' ' + bak);
-      log('已保存 ' + app.configName + '.json（备份 ' + bak + '）', 'ok');
+      log(logText({ code: 'CONFIG_SAVED', params: { name: app.configName, backup: bak },
+        msg: '已保存 ' + app.configName + '.json（备份 ' + bak + '）' }), 'ok');
       return fetch('/api/config/' + encodeURIComponent(app.configName)).then(function (r) { return r.json(); }).then(function (x) {
         if (x.error) return;
         app.raw = x.data; app.pipes = buildPipes(x.data);

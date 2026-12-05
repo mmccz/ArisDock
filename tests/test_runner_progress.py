@@ -1,4 +1,4 @@
-"""任务进度解析：模拟 BAAH 的 执行任务X 日志。"""
+"""Task progress parsing: simulates BAAH's 执行任务X log lines."""
 from __future__ import annotations
 
 import sys

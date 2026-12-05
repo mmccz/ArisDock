@@ -1,4 +1,4 @@
-"""本地 HTTP：静态站点 + JSON API。仅监听 127.0.0.1。"""
+"""Local HTTP: static site + JSON API. Listens on 127.0.0.1 only."""
 from __future__ import annotations
 
 import json
@@ -9,9 +9,21 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 from . import baah_install, config_store, native, settings_store, tools as tool_mod, updates
+from .errors import AppError
 from .paths import DATA_DIR, LOGS_DIR, SHOT_PATH, WEB_DIR
 from .runner import Runner
 from .version import VERSION
+
+
+def error_payload(e: Exception) -> tuple[dict, int]:
+    """Map an exception to a coded JSON body plus an HTTP status."""
+    if isinstance(e, AppError):
+        return e.payload(), e.status
+    if isinstance(e, FileNotFoundError):
+        return {"error": str(e), "code": "NOT_FOUND"}, 404
+    if isinstance(e, ValueError):
+        return {"error": str(e), "code": "BAD_REQUEST"}, 400
+    return {"error": str(e), "code": "INTERNAL"}, 500
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -19,7 +31,7 @@ class Handler(BaseHTTPRequestHandler):
     baah_dir: Path
     runner: Runner
 
-    def log_message(self, fmt, *args):  # 安静点
+    def log_message(self, fmt, *args):  # keep quiet
         pass
 
     def _json(self, obj, code: int = 200):
@@ -30,6 +42,13 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
+
+    def _fail(self, code: str, message: str, status: int = 400, **params):
+        """Error body: stable code + zh text (+ params for the frontend)."""
+        payload = {"error": message, "code": code}
+        if params:
+            payload["params"] = params
+        return self._json(payload, status)
 
     def _file(self, path: Path):
         data = path.read_bytes()
@@ -82,7 +101,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(baah_install.status())
             if u.path == "/api/screenshot":
                 if not SHOT_PATH.is_file():
-                    return self._json({"error": "还没有截图"}, 404)
+                    return self._fail("NO_SCREENSHOT", "还没有截图", 404)
                 data = SHOT_PATH.read_bytes()
                 self.send_response(200)
                 self.send_header("Content-Type", "image/png")
@@ -103,7 +122,7 @@ class Handler(BaseHTTPRequestHandler):
                 fname = (q.get("file") or [""])[0]
                 p = (LOGS_DIR / fname).resolve()
                 if p.parent != LOGS_DIR.resolve() or not p.is_file():
-                    return self._json({"error": "文件不存在"}, 404)
+                    return self._fail("HISTORY_NOT_FOUND", "文件不存在", 404)
                 data = p.read_text(encoding="utf-8", errors="replace")
                 return self._json({"name": fname, "text": data[-200000:]})
             if u.path == "/api/run/status":
@@ -117,7 +136,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/background":
                 p = settings_store.background_file()
                 if not p:
-                    return self._json({"error": "no background"}, 404)
+                    return self._fail("NO_BACKGROUND", "还没有设置背景图", 404)
                 mime = settings_store.load().get("background_mime") or "image/png"
                 data = p.read_bytes()
                 self.send_response(200)
@@ -135,7 +154,7 @@ class Handler(BaseHTTPRequestHandler):
                     try:
                         items.append(config_store.summarize(self.baah_dir, n))
                     except Exception as e:
-                        items.append({"name": n, "error": str(e)})
+                        items.append({"name": n, "error": str(e), "code": getattr(e, "code", "INTERNAL")})
                 return self._json({
                     "found": True,
                     "baah": str(self.baah_dir),
@@ -145,26 +164,23 @@ class Handler(BaseHTTPRequestHandler):
                 })
             if u.path.startswith("/api/config/"):
                 if not self.baah_dir:
-                    return self._json({"error": "尚未配置 BAAH 目录"}, 400)
+                    return self._fail("NO_BAAH", "尚未配置 BAAH 目录", 400)
                 name = unquote(u.path[len("/api/config/"):])
                 return self._json({"name": name, "data": config_store.read_config(self.baah_dir, name)})
             if u.path.startswith("/api/"):
-                return self._json({"error": "not found"}, 404)
+                return self._fail("NOT_FOUND", "接口不存在", 404)
             rel = unquote(u.path).lstrip("/") or "index.html"
             p = (WEB_DIR / rel).resolve()
             if p != WEB_DIR and WEB_DIR not in p.parents:
-                return self._json({"error": "forbidden"}, 403)
+                return self._fail("FORBIDDEN", "禁止访问该路径", 403)
             if p.is_dir():
                 p = p / "index.html"
             if not p.is_file():
                 p = WEB_DIR / "index.html"
             return self._file(p)
-        except FileNotFoundError as e:
-            return self._json({"error": str(e)}, 404)
-        except ValueError as e:
-            return self._json({"error": str(e)}, 400)
         except Exception as e:
-            return self._json({"error": str(e)}, 500)
+            payload, status = error_payload(e)
+            return self._json(payload, status)
 
     def do_POST(self):
         u = urlparse(self.path)
@@ -184,7 +200,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "trash": dest})
             if u.path == "/api/tool/screenshot":
                 if not self.baah_dir:
-                    return self._json({"error": "尚未配置 BAAH"}, 400)
+                    return self._fail("NO_BAAH", "尚未配置 BAAH 目录", 400)
                 cfg = config_store.read_config(self.baah_dir, req.get("name") or "全套日常")
                 info = tool_mod.screenshot(self.baah_dir, cfg, SHOT_PATH)
                 return self._json({"ok": True, **info, "url": "/api/screenshot?v=" + str(int(info["bytes"]))})
@@ -226,7 +242,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "path": native.pick_directory(req.get("initial") or "")})
             if u.path == "/api/baah/open":
                 if not self.baah_dir:
-                    return self._json({"error": "尚未配置 BAAH 目录"}, 400)
+                    return self._fail("NO_BAAH", "尚未配置 BAAH 目录", 400)
                 what = (req.get("target") or "").strip()
                 if what == "dir":
                     os.startfile(str(self.baah_dir))  # type: ignore[attr-defined]
@@ -234,17 +250,17 @@ class Handler(BaseHTTPRequestHandler):
                 if what == "updater":
                     exe = Path(self.baah_dir) / "BAAH_UPDATE.exe"
                     if not exe.is_file():
-                        return self._json({"error": "没有找到 BAAH_UPDATE.exe"}, 404)
+                        return self._fail("NO_UPDATER", "没有找到 BAAH_UPDATE.exe", 404)
                     import subprocess
                     subprocess.Popen([str(exe)], cwd=str(self.baah_dir))
                     return self._json({"ok": True})
-                return self._json({"error": "未知目标"}, 400)
+                return self._fail("UNKNOWN_TARGET", "未知目标", 400)
             if u.path == "/api/run":
                 if not self.baah_dir:
-                    return self._json({"error": "尚未配置 BAAH 目录"}, 409)
+                    return self._fail("NO_BAAH", "尚未配置 BAAH 目录", 409)
                 name = (req.get("name") or "").strip()
                 if not name:
-                    return self._json({"error": "缺少配置名"}, 400)
+                    return self._fail("MISSING_CONFIG_NAME", "缺少配置名", 400)
                 tasks = []
                 try:
                     raw = config_store.read_config(self.baah_dir, name)
@@ -258,11 +274,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, **self.runner.start(name, tasks=tasks)})
             if u.path == "/api/run/single":
                 if not self.baah_dir:
-                    return self._json({"error": "尚未配置 BAAH"}, 409)
+                    return self._fail("NO_BAAH", "尚未配置 BAAH 目录", 409)
                 base = (req.get("name") or "").strip()
                 task = (req.get("task") or "").strip()
                 if not base or not task:
-                    return self._json({"error": "缺少配置或任务名"}, 400)
+                    return self._fail("MISSING_CONFIG_OR_TASK", "缺少配置或任务名", 400)
                 data = config_store.read_config(self.baah_dir, base)
                 import copy as _copy, time as _time
                 data = _copy.deepcopy(data)
@@ -289,22 +305,19 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "settings": settings_store.clear_background()})
             if u.path == "/api/config/save":
                 if not self.baah_dir:
-                    return self._json({"error": "尚未配置 BAAH 目录"}, 400)
+                    return self._fail("NO_BAAH", "尚未配置 BAAH 目录", 400)
                 name = (req.get("name") or "").strip()
                 patch = req.get("patch") or {}
                 if not name:
-                    return self._json({"error": "缺少 name"}, 400)
+                    return self._fail("MISSING_NAME", "缺少 name", 400)
                 if not isinstance(patch, dict):
-                    return self._json({"error": "patch 必须是对象"}, 400)
+                    return self._fail("BAD_PATCH", "patch 必须是对象", 400)
                 res = config_store.save_patch(self.baah_dir, name, patch)
                 return self._json({"ok": True, **res})
-            return self._json({"error": "not found"}, 404)
-        except FileNotFoundError as e:
-            return self._json({"error": str(e)}, 404)
-        except ValueError as e:
-            return self._json({"error": str(e)}, 400)
+            return self._fail("NOT_FOUND", "接口不存在", 404)
         except Exception as e:
-            return self._json({"error": str(e)}, 500)
+            payload, status = error_payload(e)
+            return self._json(payload, status)
 
 
 

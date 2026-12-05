@@ -1,4 +1,4 @@
-/* ArisDock 前端：首次安装 / 准备 BAAH。 */
+/* ArisDock frontend: first-time install / preparing BAAH. */
 
 function renderSetup() {
   if (!app.detect) {
@@ -93,7 +93,7 @@ function pickSetupDir(inputId) {
   var el = $(inputId);
   var initial = el ? el.value : '';
   postJSON('/api/dialog/dir', { initial: initial }).then(function (d) {
-    if (d.error) { toast(d.error); return; }
+    if (d.error) { toast(errText(d)); return; }
     if (d.path && el) el.value = d.path;
   }).catch(function (e) { toast(String(e)); });
 }
@@ -112,7 +112,7 @@ function startSetupDownload(via) {
     postJSON(via === 'mirror' ? '/api/baah/download/mirror' : '/api/baah/download',
       via === 'mirror' ? { target: target, cdk: typed } : { target: target })
       .then(function (d) {
-        if (d.error) { toast(d.error); return; }
+        if (d.error) { toast(errText(d)); return; }
         var st = $('dlStatus');
         if (st) st.textContent = tr('下载中') + '…';
         pollDownload();

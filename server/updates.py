@@ -1,6 +1,6 @@
-"""两个独立更新通道：
-- ArisDock：GitHub Releases（本项目的仓库）
-- BAAH：交给 BAAH 自带更新器（BAAH_UPDATE.exe / Mirror酱），ArisDock 只检测与跳转
+"""Two independent update channels:
+- ArisDock: GitHub Releases (this project's repository)
+- BAAH: delegated to BAAH's own updater (BAAH_UPDATE.exe / MirrorChyan); ArisDock only checks and links out
 """
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ def arisdock_check() -> dict:
             "has_update": bool(tag) and _ver_tuple(tag) > _ver_tuple(VERSION),
         }
     except Exception as e:
-        return {**base, "configured": True, "error": str(e)}
+        return {**base, "configured": True, "error": str(e), "code": "UPDATE_CHECK_FAILED"}
 
 
 def baah_check(baah_dir) -> dict:

@@ -1,4 +1,4 @@
-"""Windows 原生小能力：目录选择对话框。"""
+"""Small native Windows capability: the folder picker dialog."""
 from __future__ import annotations
 
 import os
@@ -18,7 +18,7 @@ if ($r -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Out.Write($d.Se
 
 
 def pick_directory(initial: str = "") -> str:
-    """打开系统目录选择框，返回所选目录（取消返回空字符串）。"""
+    """Open the system folder picker and return the chosen directory (empty string when cancelled)."""
     initial = (initial or "").strip()
     if os.name == "nt":
         env = os.environ.copy()

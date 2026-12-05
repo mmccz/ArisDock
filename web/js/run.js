@@ -1,12 +1,12 @@
-/* ArisDock 前端：读取配置、启动/停止、日志轮询。 */
+/* ArisDock frontend: load config, start/stop, log polling. */
 
 function loadList() {
   return getJSON('/api/configs').then(function (d) {
-    if (d.error) { toast(tr('读取失败：') + d.error); return; }
+    if (d.error) { toast(tr('读取失败：') + errText(d)); return; }
     app.found = d.found !== false;
     app.list = d.configs || []; app.version = d.version; app.baah = d.baah; app.appVersion = d.app_version || '';
     if (!app.found) {
-      // 先自动搜索；找到就直接接管，找不到才进安装页
+      // auto-search first; take it over if found, only fall through to the setup page otherwise
       if (!app._autoDetect) {
         app._autoDetect = true;
         return getJSON('/api/baah/detect').then(function (x) {
@@ -27,7 +27,7 @@ function loadList() {
 }
 function openConfig(name) {
   return fetch('/api/config/' + encodeURIComponent(name)).then(function (r) { return r.json(); }).then(function (d) {
-    if (d.error) { toast('读取失败：' + d.error); return; }
+    if (d.error) { toast('读取失败：' + errText(d)); return; }
     app.raw = d.data; app.configName = name; app.inConfig = true; app.pipes = buildPipes(d.data); LOGS = []; go('edit');
   });
 }
@@ -54,7 +54,7 @@ function startRun() {
   fetch('/api/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: app.configName }) })
     .then(function (r) { return r.json(); })
     .then(function (d) {
-      if (d.error) { toast(tr('启动失败：') + d.error); app.run.running = false; setRunButton(false); return; }
+      if (d.error) { toast(tr('启动失败：') + errText(d)); app.run.running = false; setRunButton(false); return; }
       appendServerLine('--:--:--', '[ArisDock] pid ' + d.pid, 'ac');
       pollRun();
     }).catch(function (e) { toast(tr('启动失败：') + e); app.run.running = false; setRunButton(false); });
@@ -68,13 +68,14 @@ function pollRun() {
   fetch('/api/run/logs?since=' + app.run.since)
     .then(function (r) { return r.json(); })
     .then(function (d) {
-      (d.items || []).forEach(function (it) { appendServerLine(it.t, it.msg, it.cls); });
+      (d.items || []).forEach(function (it) { appendServerLine(it.t, logText(it), it.cls); });
       if (d.tasks) updatePills(d.tasks);
       if (typeof d.next === 'number') app.run.since = d.next;
       if (!d.running) {
         app.run.running = false;
         setRunButton(false);
-        appendServerLine('--:--:--', '[ArisDock] 执行结束（exit=' + d.exit + '）', d.exit === 0 ? 'ok' : 'er');
+        appendServerLine('--:--:--', logText({ code: 'RUN_EXIT', params: { rc: d.exit },
+          msg: '[ArisDock] 执行结束（exit=' + d.exit + '）' }), d.exit === 0 ? 'ok' : 'er');
         toast(tr('执行结束'));
         return;
       }

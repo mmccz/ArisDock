@@ -1,15 +1,17 @@
-"""BAAH 缺失时的检测 / 下载 / 解压 / 更新。
+"""Detect / download / extract / update BAAH when it is missing.
 
-渠道：
-- github：GitHub Releases 完整包（自动下载并解压）
-- mirror：Mirror酱（需要 CDK，官方 API 取最新版与下载地址）
-- website：官方下载页（浏览器打开）
+Channels:
+- github: full package from GitHub Releases (downloaded and extracted automatically)
+- mirror: MirrorChyan (needs a CDK; the official API supplies the latest version and download URL)
+- website: official download page (opened in the browser)
 
-下载支持暂停/继续/取消，状态里带速度和进度，供安装页轮询。
+Downloads support pause/resume/cancel, and the status carries speed and progress for the install page to poll.
 """
 from __future__ import annotations
 
+import http.client
 import json
+import re
 import threading
 import time
 import urllib.error
@@ -19,6 +21,7 @@ import zipfile
 from pathlib import Path
 
 from . import config_store
+from .errors import AppError, InvalidBaahError
 
 BAAH_REPO = "BlueArchiveArisHelper/BAAH"
 RELEASE_API = f"https://api.github.com/repos/{BAAH_REPO}/releases/latest"
@@ -36,8 +39,8 @@ CHANNELS = [
 
 STATE = {
     "running": False, "phase": "idle", "got": 0, "total": 0,
-    "target": "", "error": "", "done": False, "baah": "",
-    "speed": 0, "started": 0, "paused": False, "cancelled": False,
+    "target": "", "error": "", "code": "", "done": False, "baah": "",
+    "speed": 0, "started": 0, "paused": False, "suspended": False, "cancelled": False,
     "via": "", "message": "",
 }
 
@@ -52,8 +55,8 @@ class _Cancelled(Exception):
 def _reset(**kw) -> None:
     STATE.update({
         "running": False, "phase": "idle", "got": 0, "total": 0,
-        "target": "", "error": "", "done": False, "baah": "",
-        "speed": 0, "started": 0, "paused": False, "cancelled": False,
+        "target": "", "error": "", "code": "", "done": False, "baah": "",
+        "speed": 0, "started": 0, "paused": False, "suspended": False, "cancelled": False,
         "via": "", "message": "",
     })
     STATE.update(kw)
@@ -92,7 +95,7 @@ def latest_assets() -> dict:
 
 
 def mirror_latest(cdk: str = "", current_version: str = "") -> dict:
-    """查询 Mirror酱 上 BAAH 的最新版本。不带 CDK 只返回版本信息。"""
+    """Query the latest BAAH version on MirrorChyan. Without a CDK only version information is returned."""
     q = {
         "os": "win", "arch": "x64", "channel": "stable",
         "user_agent": "ArisDock",
@@ -105,13 +108,13 @@ def mirror_latest(cdk: str = "", current_version: str = "") -> dict:
     try:
         raw = _json(url, 20)
     except urllib.error.HTTPError as e:
-        # Mirror酱 用 403 返回「CDK 不对」，body 里仍然是有用的 JSON
+        # MirrorChyan reports a wrong CDK as 403, but the body still carries useful JSON
         try:
             raw = json.loads(e.read().decode("utf-8"))
         except Exception:
-            return {"ok": False, "error": f"Mirror酱请求失败（HTTP {e.code}）"}
+            return {"ok": False, "error": f"Mirror酱请求失败（HTTP {e.code}）", "code": "MIRROR_FAILED"}
     except Exception as e:
-        return {"ok": False, "error": f"Mirror酱请求失败：{e}"}
+        return {"ok": False, "error": f"Mirror酱请求失败：{e}", "code": "MIRROR_FAILED"}
     code = raw.get("code")
     data = raw.get("data") or {}
     info = {
@@ -130,62 +133,162 @@ def mirror_latest(cdk: str = "", current_version: str = "") -> dict:
     }
     if not info["ok"]:
         info["error"] = info["msg"] or "Mirror酱返回错误"
+        info["code"] = "MIRROR_FAILED"
     elif cdk and not info["url"]:
         info["error"] = "CDK 已通过，但没有拿到下载地址（可能已是最新版本）"
+        info["code"] = "MIRROR_NO_URL"
     return info
 
 
-def _download(url: str, dest: Path, cdk: str = "") -> None:
-    info = STATE
-    info["phase"] = "download"
-    info["got"] = 0
-    info["paused"] = False
+CHUNK_SIZE = 256 * 1024
+PAUSE_DROP_AFTER = 20.0    # hold a paused socket this long, then drop it and resume later
+RECONNECT_TRIES = 3        # consecutive attempts without progress before giving up
+RECONNECT_DELAY = 1.0      # base backoff in seconds, multiplied by the attempt number
+
+
+class _PauseExpired(Exception):
+    """Paused long enough that the socket should be dropped."""
+
+
+class _Incomplete(Exception):
+    """The server closed the body before Content-Length bytes arrived."""
+
+
+def _wait_while_paused(info: dict) -> None:
+    """Block while the user keeps the transfer paused (no socket open)."""
+    if not _CTRL["pause"].is_set():
+        info["suspended"] = False
+        return
+    info["suspended"] = True
     info["speed"] = 0
-    req = urllib.request.Request(url, headers={"User-Agent": "ArisDock"})
+    while _CTRL["pause"].is_set():
+        if _CTRL["cancel"]:
+            raise _Cancelled()
+        time.sleep(0.15)
+    info["suspended"] = False
+
+
+def _open_stream(url: str, cdk: str, offset: int):
+    """Open the URL, asking for the remaining bytes when a partial file exists."""
+    headers = {"User-Agent": "ArisDock"}
+    if offset:
+        headers["Range"] = f"bytes={offset}-"
+    req = urllib.request.Request(url, headers=headers)
     try:
-        resp = urllib.request.urlopen(req, timeout=30)
+        return urllib.request.urlopen(req, timeout=30)
     except urllib.error.HTTPError as e:
         if cdk and e.code in (401, 403):
             sep = "&" if "?" in url else "?"
-            req2 = urllib.request.Request(url + sep + urllib.parse.urlencode({"cdk": cdk}),
-                                          headers={"User-Agent": "ArisDock"})
-            resp = urllib.request.urlopen(req2, timeout=30)
-        else:
-            raise
-    _RESP["resp"] = resp
-    try:
-        total = int(resp.headers.get("Content-Length") or 0)
-        info["total"] = total
-        got = 0
-        last_t = time.time()
-        last_bytes = 0
-        with open(dest, "wb") as f:
-            while True:
-                if _CTRL["cancel"]:
-                    raise _Cancelled()
-                if _CTRL["pause"].is_set():
-                    info["paused"] = True
-                    info["speed"] = 0
-                    time.sleep(0.15)
-                    continue
-                info["paused"] = False
-                chunk = resp.read(1024 * 256)
-                if not chunk:
-                    break
-                f.write(chunk)
-                got += len(chunk)
-                info["got"] = got
-                now = time.time()
-                if now - last_t >= 0.4:
-                    info["speed"] = int((got - last_bytes) / (now - last_t))
-                    last_t, last_bytes = now, got
-            info["speed"] = 0
-    finally:
+            url2 = url + sep + urllib.parse.urlencode({"cdk": cdk})
+            return urllib.request.urlopen(urllib.request.Request(url2, headers=headers), timeout=30)
+        raise
+
+
+def _plan(resp, offset: int) -> tuple[int, str, int]:
+    """Decide where to write: (start offset, file mode, total size)."""
+    status = getattr(resp, "status", None) or resp.getcode()
+    total = int(resp.headers.get("Content-Length") or 0)
+    if offset and status == 206:
+        m = re.search(r"/(\d+)\s*$", resp.headers.get("Content-Range") or "")
+        if m:
+            total = int(m.group(1))
+        return offset, "ab", total
+    # A range request was ignored (or this is a fresh start): rewrite the file.
+    return 0, "wb", total
+
+
+def _pump(resp, dest: Path, offset: int, mode: str, info: dict) -> int:
+    """Copy the response body to disk, honouring pause/cancel. Returns bytes written."""
+    written = 0 if mode == "wb" else offset
+    with open(dest, mode) as f:
+        last_t, last_bytes = time.time(), written
+        paused_since = None
+        while True:
+            if _CTRL["cancel"]:
+                raise _Cancelled()
+            if _CTRL["pause"].is_set():
+                info["paused"] = True
+                info["speed"] = 0
+                paused_since = paused_since or time.time()
+                if time.time() - paused_since > PAUSE_DROP_AFTER:
+                    raise _PauseExpired()
+                time.sleep(0.15)
+                continue
+            info["paused"] = False
+            paused_since = None
+            chunk = resp.read(CHUNK_SIZE)
+            if not chunk:
+                break
+            f.write(chunk)
+            written += len(chunk)
+            info["got"] = written
+            now = time.time()
+            if now - last_t >= 0.4:
+                info["speed"] = int((written - last_bytes) / (now - last_t))
+                last_t, last_bytes = now, written
+    return written
+
+
+def _download(url: str, dest: Path, cdk: str = "") -> None:
+    """Download to dest, resuming partial files and reconnecting on drops.
+
+    The partial file is the resume point: every attempt asks for
+    "Range: bytes=<size>-", and a server that ignores the header makes the
+    attempt restart from zero. A pause longer than PAUSE_DROP_AFTER closes the
+    socket and blocks until resume(), so a paused transfer never dies with the
+    connection.
+    """
+    info = STATE
+    info.update({"phase": "download", "paused": False, "suspended": False,
+                 "speed": 0, "code": "", "error": ""})
+    attempts = 0
+    while True:
+        if _CTRL["cancel"]:
+            raise _Cancelled()
+        _wait_while_paused(info)
+        offset = dest.stat().st_size if dest.exists() else 0
+        info["got"] = offset
         try:
-            resp.close()
-        except Exception:
-            pass
-        _RESP["resp"] = None
+            resp = _open_stream(url, cdk, offset)
+        except (urllib.error.URLError, OSError):
+            if _CTRL["cancel"]:
+                raise _Cancelled()
+            attempts += 1
+            if attempts > RECONNECT_TRIES:
+                raise
+            time.sleep(RECONNECT_DELAY * attempts)
+            continue
+        _RESP["resp"] = resp
+        try:
+            start, mode, total = _plan(resp, offset)
+            if total:
+                info["total"] = total
+            written = _pump(resp, dest, start, mode, info)
+            if total and written < total:
+                raise _Incomplete(f"{written}/{total} bytes")
+            info["speed"] = 0
+            info["got"] = written
+            return
+        except _PauseExpired:
+            info["suspended"] = True
+            info["speed"] = 0
+            attempts = 0
+        except _Cancelled:
+            raise
+        except (urllib.error.URLError, OSError, http.client.HTTPException, _Incomplete):
+            if _CTRL["cancel"]:
+                raise _Cancelled()
+            attempts += 1
+            if attempts > RECONNECT_TRIES:
+                raise
+            info["speed"] = 0
+            time.sleep(RECONNECT_DELAY * attempts)
+        finally:
+            _RESP["resp"] = None
+            try:
+                resp.close()
+            except Exception:
+                pass
 
 
 def _extract(zip_path: Path, target: Path) -> Path:
@@ -232,7 +335,7 @@ def _run_install(target: Path, resolve_url, via: str, cdk: str = "") -> None:
         target.mkdir(parents=True, exist_ok=True)
         url, size = resolve_url()
         STATE.update({"running": True, "phase": "download", "got": 0, "total": size or 0,
-                      "target": str(target), "error": "", "done": False, "baah": "",
+                      "target": str(target), "error": "", "code": "", "done": False, "baah": "",
                       "started": start, "speed": 0, "paused": False, "cancelled": False,
                       "via": via, "message": ""})
         _download(url, tmp_zip, cdk)
@@ -240,7 +343,7 @@ def _run_install(target: Path, resolve_url, via: str, cdk: str = "") -> None:
         _extract(tmp_zip, target)
         info = inspect(target)
         if not info.get("ok"):
-            raise RuntimeError("下载的压缩包里没有 BAAH.exe（可能是不完整包或增量包），请改用完整包或 BAAH_UPDATE.exe")
+            raise AppError("ZIP_INCOMPLETE", "下载的压缩包里没有 BAAH.exe（可能是不完整包或增量包），请改用完整包或 BAAH_UPDATE.exe", 502)
         tmp_zip.unlink(missing_ok=True)
         STATE.update({"phase": "done", "done": True, "running": False, "baah": str(target)})
     except _Cancelled:
@@ -254,18 +357,19 @@ def _run_install(target: Path, resolve_url, via: str, cdk: str = "") -> None:
         msg = __import__("re").sub(r"cdk=[^&\s]+", "cdk=***", msg)
         STATE.update({"running": False, "phase": "cancelled" if cancelled else "error",
                       "cancelled": cancelled, "error": "" if cancelled else msg,
+                      "code": "" if cancelled else getattr(e, "code", "DOWNLOAD_FAILED"),
                       "speed": 0, "paused": False})
 
 
 def start_github_download(target_dir: str) -> dict:
     if STATE["running"]:
-        raise RuntimeError("已有下载在进行")
+        raise AppError("DOWNLOAD_BUSY", "已有下载在进行", 409)
     target = Path(target_dir).expanduser()
     if not str(target_dir).strip():
-        raise ValueError("请先选择安装目录")
+        raise AppError("MISSING_TARGET", "请先选择安装目录")
     info = latest_assets()
     if not info.get("full"):
-        raise RuntimeError("最新 Release 里没有找到完整包 zip")
+        raise AppError("NO_RELEASE_ZIP", "最新 Release 里没有找到完整包 zip", 502)
     _CTRL["pause"].clear()
     _CTRL["cancel"] = False
     size = info["full"]["size"] or 0
@@ -282,19 +386,19 @@ def start_github_download(target_dir: str) -> dict:
 
 def start_mirror_download(target_dir: str, cdk: str, current_version: str = "") -> dict:
     if STATE["running"]:
-        raise RuntimeError("已有下载在进行")
+        raise AppError("DOWNLOAD_BUSY", "已有下载在进行", 409)
     target = Path(target_dir).expanduser()
     if not str(target_dir).strip():
-        raise ValueError("请先选择安装目录")
+        raise AppError("MISSING_TARGET", "请先选择安装目录")
     if not (cdk or "").strip():
-        raise ValueError("Mirror酱下载需要 CDK")
+        raise AppError("CDK_REQUIRED", "Mirror酱下载需要 CDK")
     info = mirror_latest(cdk, current_version)
     if not info.get("ok"):
-        raise RuntimeError(info.get("error") or "Mirror酱查询失败")
+        raise AppError("MIRROR_FAILED", info.get("error") or "Mirror酱查询失败")
     if not info.get("url"):
-        raise RuntimeError("没有拿到下载地址：可能已是最新版本，或 CDK 不对")
+        raise AppError("MIRROR_NO_URL", "没有拿到下载地址：可能已是最新版本，或 CDK 不对")
     if info.get("update_type") and info["update_type"] != "full":
-        raise RuntimeError("Mirror酱只给了增量包，请用 BAAH_UPDATE.exe 更新")
+        raise AppError("MIRROR_PARTIAL_ONLY", "Mirror酱只给了增量包，请用 BAAH_UPDATE.exe 更新")
     _CTRL["pause"].clear()
     _CTRL["cancel"] = False
     size = info.get("filesize") or 0
@@ -312,7 +416,7 @@ def start_mirror_download(target_dir: str, cdk: str, current_version: str = "") 
 
 def pause() -> dict:
     if not STATE["running"]:
-        return {"ok": False, "error": "当前没有下载"}
+        return {"ok": False, "error": "当前没有下载", "code": "NO_DOWNLOAD"}
     _CTRL["pause"].set()
     STATE["paused"] = True
     return {"ok": True, "paused": True}
@@ -320,7 +424,7 @@ def pause() -> dict:
 
 def resume() -> dict:
     if not STATE["running"]:
-        return {"ok": False, "error": "当前没有下载"}
+        return {"ok": False, "error": "当前没有下载", "code": "NO_DOWNLOAD"}
     _CTRL["pause"].clear()
     STATE["paused"] = False
     return {"ok": True, "paused": False}
@@ -328,7 +432,7 @@ def resume() -> dict:
 
 def cancel() -> dict:
     if not STATE["running"]:
-        return {"ok": False, "error": "当前没有下载"}
+        return {"ok": False, "error": "当前没有下载", "code": "NO_DOWNLOAD"}
     _CTRL["cancel"] = True
     _CTRL["pause"].clear()
     STATE["cancelled"] = True
@@ -336,7 +440,7 @@ def cancel() -> dict:
     resp = _RESP.get("resp")
     if resp is not None:
         try:
-            resp.close()  # 让阻塞中的 read 立刻抛错退出
+            resp.close()  # let the blocked read raise and exit immediately
         except Exception:
             pass
     return {"ok": True, "cancelled": True}
@@ -349,5 +453,5 @@ def status() -> dict:
 def locate(path: str) -> Path:
     info = inspect(path)
     if not info.get("ok"):
-        raise FileNotFoundError(f"BAAH 目录无效：{info.get('reason')}（{info.get('path')}）")
+        raise InvalidBaahError(f"BAAH 目录无效：{info.get('reason')}（{info.get('path')}）", path=str(info.get('path') or ""))
     return Path(info["path"])

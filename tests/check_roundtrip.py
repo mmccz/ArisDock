@@ -1,8 +1,8 @@
-"""对真实配置的副本做一次保存（不碰原文件），验证只改指定键。
+"""Save once to a copy of a real config (the original is never touched) to verify only the given keys change.
 
-用法：
-    py -X utf8 tests/check_roundtrip.py [BAAH 目录]
-BAAH 目录也可用环境变量 ARISDOCK_BAAH；都不给时自动搜索，找不到就跳过。
+Usage:
+    py -X utf8 tests/check_roundtrip.py [BAAH directory]
+The BAAH directory can also come from the ARISDOCK_BAAH env var; with neither, it is auto-detected and skipped when not found.
 """
 from __future__ import annotations
 

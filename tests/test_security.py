@@ -1,4 +1,4 @@
-"""安全测试：配置名不能穿越到 BAAH_CONFIGS 之外。"""
+"""Security tests: a config name must not escape BAAH_CONFIGS."""
 from __future__ import annotations
 
 import json
@@ -93,7 +93,7 @@ def test_api_rejects_traversal() -> None:
         assert _status(base + "/api/config/create", {"name": "../x", "template": "empty"}) == 400
         code, data = _get(base + "/api/config/" + enc("日常", safe=""))
         assert code == 200 and data["data"]["SERVER_TYPE"] == "CN"
-        # 正常配置仍可保存
+        # A normal config can still be saved
         code, data = _post(base + "/api/config/save", {"name": "日常", "patch": {"SERVER_TYPE": "JP"}})
         assert code == 200 and data["ok"] is True and Path(data["backup"]).is_file()
     finally:

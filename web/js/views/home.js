@@ -1,4 +1,4 @@
-/* ArisDock 前端：配置列表页。 */
+/* ArisDock frontend: config list page. */
 
 function renderHome() {
   var cards = app.list.map(function (c) {
@@ -30,4 +30,4 @@ function renderHome() {
     '</div>';
 }
 
-/* ---------- 渲染：首次安装 ---------- */
+/* ---------- Render: first-time install ---------- */

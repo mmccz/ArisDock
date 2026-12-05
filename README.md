@@ -85,7 +85,8 @@ BAAH 自己的配置在 `BAAH_CONFIGS/`，外壳只碰这里的 `*.json`。
       http_app.py            本地 HTTP + JSON API（仅 127.0.0.1）
       native.py              Windows 原生目录选择对话框
       config_store.py        BAAH 配置读写：备份 / 深合并 / 原子替换
-      runner.py              启动/停止 BAAH，日志解码与任务进度
+      runner.py              启动/停止 BAAH，字节流读取、日志解码与任务进度
+      errors.py              错误码（AppError）与旧异常类型的兼容子类
       tools.py               ADB 截图 / 重启 / 亮度
       baah_install.py        BAAH 下载 / Mirror酱 / 暂停续传 / 解压
       updates.py             ArisDock(GitHub) 与 BAAH(自带更新器 / Mirror酱) 更新通道
@@ -98,16 +99,13 @@ BAAH 自己的配置在 `BAAH_CONFIGS/`，外壳只碰这里的 `*.json`。
 
 ## 测试
 
-    py -X utf8 tests/test_config_store.py
-    py -X utf8 tests/test_api.py
-    py -X utf8 tests/test_runner.py
-    py -X utf8 tests/test_runner_progress.py
-    py -X utf8 tests/test_config_ops.py
-    py -X utf8 tests/test_shop.py
-    py -X utf8 tests/test_install.py
+    py -X utf8 tests/run_all.py           # 一次跑完 11 个后端用例（CI 用）
+    py -X utf8 tests/smoke_frontend.py    # 前端冒烟：15 项检查，五个视图 + 中英日
     py -X utf8 tests/check_roundtrip.py   # 用真实配置的副本验证保存只改预期键
-    py -X utf8 tests/run_all.py           # 一次跑完（CI 用），依赖真实 BAAH 的用例会跳过
-    py -X utf8 tests/smoke_frontend.py    # 前端冒烟：无头 Edge/Chrome 渲染五个视图 + 中英日切换
+
+后端用例覆盖：配置读写/备份/未知字段、增删复制、商店网格、解压安装、API、路径穿越安全、
+Runner 启停与任务进度、错误码（前后端错误码对表）、Runner 字节流（无换行提示、UTF-16）、
+下载断点续传（Range、断线重连、暂停断连）。
 
 前端冒烟用同源的 `web/__smoke.html` 驱动真实页面，不需要 BAAH：临时目录里造
 `BAAH.exe` 和默认配置，跑完还原 `data/`。找不到浏览器时打印 SKIP、退出码 0；
@@ -137,7 +135,8 @@ CI 用 `--strict` 让它算失败，可用环境变量 `ARISDOCK_BROWSER` 指定
 ## 已知限制 / 路线图
 
 - 加速器截图模式未实现（需要 BAAH 的游戏窗口）
-- 界面语言切换覆盖 ArisDock 自身文案；BAAH 字段的翻译取决于 BAAH `DATA/i18n` 是否收录该词条
+- 界面语言切换覆盖 ArisDock 自身文案、错误提示与日志关键行（后端只发错误码/日志码，英文日文在前端）；
+  BAAH 字段的翻译取决于 BAAH `DATA/i18n` 是否收录该词条
 - 支持 Windows；macOS/Linux 理论可跑源码，未测试
 
 ## 致谢与许可

@@ -1,4 +1,4 @@
-"""安装器测试：zip 解压、探测目录。"""
+"""Installer tests: zip extraction and directory detection."""
 from __future__ import annotations
 
 import sys

@@ -1,4 +1,4 @@
-/* ArisDock 前端：任务卡片与字段控件渲染。 */
+/* ArisDock frontend: task card and field control rendering. */
 
 function mkTask(name, on) {
   var fields = TASK_SCHEMA[name] ? JSON.parse(JSON.stringify(TASK_SCHEMA[name])) : [];
@@ -32,7 +32,7 @@ function buildPipes(raw) {
   return pipes;
 }
 
-/* ---------- 渲染：字段 ---------- */
+/* ---------- Render: fields ---------- */
 function fieldHTML(f) {
   if (f.t === 'switch') return '<div class="field"><span class="lab">' + esc(tr(f.label)) + (f.tip ? tip(tr(f.tip)) : '') + '</span><label class="sw"><input type="checkbox" data-k="' + f.k + '" ' + (f.val ? 'checked' : '') + '><i></i></label></div>';
   if (f.t === 'num') return '<div class="field"><span class="lab">' + esc(tr(f.label)) + (f.tip ? tip(tr(f.tip)) : '') + '</span><input class="num" type="number" data-k="' + f.k + '" value="' + f.val + '"' + (f.min != null ? ' min="' + f.min + '"' : '') + (f.max != null ? ' max="' + f.max + '"' : '') + '></div>';
@@ -111,4 +111,4 @@ function renderAddMenu() {
   m.innerHTML = LIB.map(function (n) { return '<button data-a="task:add" data-n="' + n + '">' + (ICONS[n] || '•') + ' ' + esc(tr(n)) + '</button>'; }).join('');
 }
 
-/* ---------- 渲染：首页 ---------- */
+/* ---------- Render: home ---------- */

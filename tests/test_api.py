@@ -1,4 +1,4 @@
-"""M1a API 测试：静态页、配置读取、保存与备份。"""
+"""M1a API tests: static page, config read, save and backup."""
 from __future__ import annotations
 
 import json

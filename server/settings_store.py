@@ -1,9 +1,9 @@
-"""ArisDock 自己的设置（不写进 BAAH 配置）。
+"""ArisDock's own settings (never written into BAAH configs).
 
-存放位置：ArisDock/data/settings.json（便携），背景图 ArisDock/data/background.bin。
-只存外壳相关：主题、强调色、语言、背景、上次打开的配置。
+Location: ArisDock/data/settings.json (portable); the background image is ArisDock/data/background.bin.
+Only shell-related state: theme, accent color, language, background, last opened config.
 
-Mirror酱 CDK 用 Windows DPAPI 加密后存 mirror_cdk_enc；接口和前端永远拿不到明文。
+The MirrorChyan CDK is encrypted with Windows DPAPI and stored in mirror_cdk_enc; neither the API nor the frontend ever gets plaintext.
 """
 from __future__ import annotations
 
@@ -69,7 +69,7 @@ def _read_raw() -> dict:
             data.update(json.loads(SETTINGS_FILE.read_text(encoding="utf-8")))
     except Exception:
         pass
-    # 旧版本把 CDK 明文写在 mirror_cdk，这里迁移成加密字段
+    # Older versions stored the CDK in plaintext under mirror_cdk; migrate it to the encrypted field here
     plain = data.pop("mirror_cdk", None)
     if plain:
         try:
@@ -88,7 +88,7 @@ def _write_raw(data: dict) -> None:
 
 
 def load() -> dict:
-    """返回给前端/接口的安全设置：不含明文 CDK，也不含加密串。"""
+    """Return the safe settings for the frontend/API: no plaintext CDK and no encrypted blob either."""
     data = _read_raw()
     enc = data.pop("mirror_cdk_enc", "")
     data["mirror_cdk_set"] = bool(enc)

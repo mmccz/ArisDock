@@ -1,7 +1,7 @@
-"""ArisDock 的 BAAH 配置读写层。
+"""BAAH configuration read/write layer for ArisDock.
 
-只读写 BAAH_CONFIGS/*.json；写前备份；未知字段原样保留。
-不 import BAAH，不依赖 BAAH 的 Python 环境。
+Only reads and writes BAAH_CONFIGS/*.json; backs up before writing; unknown fields are kept as-is.
+Does not import BAAH and does not depend on BAAH's Python environment.
 """
 from __future__ import annotations
 
@@ -13,6 +13,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from .errors import AppError, ConfigExistsError, ConfigNotFoundError, InvalidNameError
+
 CONFIG_DIR_NAME = "BAAH_CONFIGS"
 
 
@@ -20,7 +22,7 @@ WIN_DRIVES = "CDEFGHIJKLMNOPQRSTUVWXYZ"
 
 
 def inspect_install(p) -> dict:
-    """判断一个目录是不是可用的 BAAH：必须有 BAAH.exe，BAAH_CONFIGS 允许稍后生成。"""
+    """Decide whether a directory is a usable BAAH: BAAH.exe is required, while BAAH_CONFIGS may be created later."""
     try:
         root = Path(p).expanduser().resolve()
     except OSError:
@@ -51,9 +53,9 @@ def _drive_roots() -> list[Path]:
 
 
 def candidate_dirs() -> list[Path]:
-    """所有值得尝试的 BAAH 位置：程序旁边、常见目录、各盘根目录和一层子目录。
+    """Every BAAH location worth trying: next to the program, common folders, each drive root and one level below.
 
-    不写死盘符——用户的 BAAH 可能在 C:/D:/E: 任意位置。
+    Drive letters are not hard-coded -- the user's BAAH may live anywhere on C:/D:/E:.
     """
     from .paths import APP_HOME
 
@@ -96,7 +98,7 @@ def candidate_dirs() -> list[Path]:
 
 
 def search_baah_dirs(limit: int = 8) -> list[dict]:
-    """返回已找到的 BAAH 目录（去重，含版本），找不到返回空列表。"""
+    """Return the BAAH directories found (deduplicated, with versions); an empty list when none is found."""
     found: list[dict] = []
     seen: set[str] = set()
     for cand in candidate_dirs():
@@ -116,7 +118,7 @@ def search_baah_dirs(limit: int = 8) -> list[dict]:
 
 
 def find_baah_dir(explicit: str | None = None) -> Path:
-    """按 --baah、ARISDOCK_BAAH、自动搜索 的顺序找含 BAAH.exe 的目录。"""
+    """Find a directory containing BAAH.exe, in the order --baah, ARISDOCK_BAAH, then automatic search."""
     if explicit:
         c = Path(explicit).expanduser()
         info = inspect_install(c)
@@ -150,21 +152,21 @@ def list_configs(baah: Path) -> list[str]:
 
 
 def _safe_config_path(baah: Path, name: str) -> Path:
-    """配置名只允许落在 BAAH_CONFIGS 下，挡住 ../、绝对路径等穿越写法。"""
+    """Config names may only resolve under BAAH_CONFIGS, blocking traversal such as ../ and absolute paths."""
     name = (name or "").strip()
     if not name:
-        raise ValueError("缺少配置名")
+        raise AppError("MISSING_NAME", "缺少配置名")
     base = configs_dir(baah).resolve()
     p = (base / f"{name}.json").resolve()
     if p.parent != base:
-        raise ValueError(f"非法的配置名：{name}")
+        raise InvalidNameError(f"非法的配置名：{name}", name=name)
     return p
 
 
 def config_path(baah: Path, name: str) -> Path:
     p = _safe_config_path(baah, name)
     if not p.is_file():
-        raise FileNotFoundError(f"配置不存在：{name}")
+        raise ConfigNotFoundError(f"配置不存在：{name}", name=name)
     return p
 
 
@@ -203,7 +205,7 @@ NAME_RE = re.compile(r"^[0-9A-Za-z_\-\u4e00-\u9fff ]{1,40}$")
 def validate_name(name: str) -> str:
     name = (name or "").strip()
     if not NAME_RE.match(name):
-        raise ValueError("名称只能包含中英文、数字、空格、-、_，长度 1-40")
+        raise InvalidNameError("名称只能包含中英文、数字、空格、-、_，长度 1-40")
     return name
 
 
@@ -218,10 +220,10 @@ def create_config(baah: Path, name: str, server: str = "CN", template: str = "de
     name = validate_name(name)
     path = configs_dir(baah) / f"{name}.json"
     if path.exists():
-        raise FileExistsError(f"配置已存在：{name}")
+        raise ConfigExistsError(f"配置已存在：{name}", name=name)
     if template == "copy":
         if not source:
-            raise ValueError("缺少来源配置")
+            raise AppError("MISSING_SOURCE", "缺少来源配置")
         data = read_config(baah, source)
     else:
         tasks = list(DEFAULT_TASKS) if template == "default" else []
@@ -243,7 +245,7 @@ def copy_config(baah: Path, source: str, name: str) -> dict:
     name = validate_name(name)
     path = configs_dir(baah) / f"{name}.json"
     if path.exists():
-        raise FileExistsError(f"配置已存在：{name}")
+        raise ConfigExistsError(f"配置已存在：{name}", name=name)
     data = read_config(baah, source)
     _write_new(path, data)
     return summarize(baah, name)
@@ -294,7 +296,7 @@ def _merge(dst: dict, src: dict) -> None:
 
 
 def save_patch(baah: Path, name: str, patch: dict) -> dict:
-    """读-改-写：先备份，再深合并 patch，最后原子替换。未知字段保留。"""
+    """Read-modify-write: back up, deep-merge the patch, then replace atomically. Unknown fields are kept."""
     path = config_path(baah, name)
     data = read_config(baah, name)
     bak = backup_file(path)

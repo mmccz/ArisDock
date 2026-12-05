@@ -1,6 +1,6 @@
-/* ArisDock 前端：事件委托、拖拽排序、背景图、启动。 */
+/* ArisDock frontend: event delegation, drag sorting, background image, startup. */
 
-/* ---------- 事件 ---------- */
+/* ---------- Events ---------- */
 document.addEventListener('click', function (e) {
   var b = e.target.closest('[data-a]'); if (!b) return;
   var a = b.dataset.a;
@@ -29,7 +29,7 @@ document.addEventListener('click', function (e) {
     var src = ($('newCfgSrc') || {}).value || '';
     fetch('/api/config/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name, server: server, template: tpl, source: src }) })
       .then(function (r) { return r.json(); })
-      .then(function (d) { if (d.error) { toast('创建失败：' + d.error); return; } hideModal(); loadList(); toast('已创建「' + d.config.name + '」'); });
+      .then(function (d) { if (d.error) { toast('创建失败：' + errText(d)); return; } hideModal(); loadList(); toast('已创建「' + d.config.name + '」'); });
   }
   else if (a === 'cfg:copy') {
     showModal('<h3>' + tr('复制配置') + '</h3><div class="muted">从「' + esc(b.dataset.n) + '」复制一份</div>' +
@@ -40,7 +40,7 @@ document.addEventListener('click', function (e) {
     var to = ($('copyCfgName') || {}).value || '';
     fetch('/api/config/copy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from: b.dataset.n, to: to }) })
       .then(function (r) { return r.json(); })
-      .then(function (d) { if (d.error) { toast('复制失败：' + d.error); return; } hideModal(); loadList(); toast('已复制为「' + d.config.name + '」'); });
+      .then(function (d) { if (d.error) { toast('复制失败：' + errText(d)); return; } hideModal(); loadList(); toast('已复制为「' + d.config.name + '」'); });
   }
   else if (a === 'cfg:del') {
     showModal('<h3>' + tr('删除配置') + '</h3><div class="muted">' + tr('会移动到 ArisDock/data/config-trash，不会直接销毁。') + '</div>' +
@@ -50,7 +50,7 @@ document.addEventListener('click', function (e) {
   else if (a === 'cfg:del-go') {
     fetch('/api/config/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: b.dataset.n }) })
       .then(function (r) { return r.json(); })
-      .then(function (d) { if (d.error) { toast('删除失败：' + d.error); return; } hideModal(); loadList(); toast('已移入回收站'); });
+      .then(function (d) { if (d.error) { toast('删除失败：' + errText(d)); return; } hideModal(); loadList(); toast('已移入回收站'); });
   }
   else if (a === 'pipe:sel') { app.active = +b.dataset.i; renderEdit(); }
   else if (a === 'pipe:add') { app.pipes.push({ name: '流程 ' + (app.pipes.length + 1), tasks: [] }); app.active = app.pipes.length - 1; renderEdit(); }
@@ -95,7 +95,7 @@ document.addEventListener('click', function (e) {
       else if (a === 'row:del') fd.days[di].splice(ri, 1);
       var open = t.open; renderEdit();
       var el = document.querySelector('.task[data-i="' + card.dataset.i + '"]');
-      if (el && open) { /* 保持展开 */ el.classList.add('open'); var body = el.querySelector('.task-body'); if (body) body.style.display = ''; }
+      if (el && open) { /* keep it expanded */ el.classList.add('open'); var body = el.querySelector('.task-body'); if (body) body.style.display = ''; }
     }
   }
   else if (a === 'theme:toggle') { app.theme = app.theme === 'dark' ? 'light' : 'dark'; applyTheme(); applyBackground(); saveSettings({ theme: app.theme }); if (app.view === 'settings') renderSettings(); }
@@ -127,7 +127,7 @@ document.addEventListener('click', function (e) {
     var elA0 = $('arisdockUpdate'); if (elA0) elA0.textContent = tr('检查中…');
     getJSON('/api/update/arisdock').then(function (d) {
       var el = $('arisdockUpdate'); if (!el) return;
-      if (d.error) { el.textContent = tr('检查失败：') + d.error; return; }
+      if (d.error) { el.textContent = tr('检查失败：') + errText(d); return; }
       var latest = d.latest || '?';
       if (d.has_update) {
         el.innerHTML = '<b style="color:var(--accent)">' + tr('发现新版本') + ' v' + esc(latest) + '</b> · ' + tr('当前') + ' v' + esc(d.current) +
@@ -143,7 +143,7 @@ document.addEventListener('click', function (e) {
     var elB0 = $('baahUpdate'); if (elB0) elB0.textContent = tr('检查中…');
     postJSON('/api/baah/mirror', { current: app.version && app.version !== 'unknown' ? app.version : '' }).then(function (d) {
       var el = $('baahUpdate'); if (!el) return;
-      if (!d.ok) { el.textContent = tr('检查失败：') + (d.error || d.msg || '未知错误'); return; }
+      if (!d.ok) { el.textContent = tr('检查失败：') + (errText(d) || tr('未知错误')); return; }
       var latest = String(d.latest || '').replace(/^BAAH/i, '');
       var cur = String(app.version || '').replace(/^BAAH/i, '');
       var has = cmpVer(latest, cur) > 0;
@@ -163,7 +163,7 @@ document.addEventListener('click', function (e) {
     var val = (($('baahCdk') || {}).value || '').trim();
     if (!val) { toast(tr('请输入 CDK')); return; }
     postJSON('/api/settings', { patch: { mirror_cdk: val } }).then(function (d) {
-      if (d.error) { toast(tr('保存失败：') + d.error); return; }
+      if (d.error) { toast(tr('保存失败：') + errText(d)); return; }
       app.settings = Object.assign(app.settings, d.settings || {});
       renderSettings();
       toast(tr('CDK 已加密保存'));
@@ -192,18 +192,18 @@ document.addEventListener('click', function (e) {
     hideModal();
     postJSON('/api/baah/download/mirror', { target: app.baah || '', current: app.version || '' })
       .then(function (d) {
-        if (d.error) { toast(tr('更新失败：') + d.error); return; }
+        if (d.error) { toast(tr('更新失败：') + errText(d)); return; }
         toast(tr('开始下载更新…'));
         trackDownloadStatus($('baahUpdate'));
       }).catch(function (e) { toast(tr('更新失败：') + e); });
   }
   else if (a === 'update:updater') {
     postJSON('/api/baah/open', { target: 'updater' })
-      .then(function (d) { toast(d.error ? (tr('打开失败：') + d.error) : tr('已启动 BAAH_UPDATE.exe')); });
+      .then(function (d) { toast(d.error ? (tr('打开失败：') + errText(d)) : tr('已启动 BAAH_UPDATE.exe')); });
   }
   else if (a === 'update:dir') {
     postJSON('/api/baah/open', { target: 'dir' })
-      .then(function (d) { toast(d.error ? (tr('打开失败：') + d.error) : tr('已打开目录')); });
+      .then(function (d) { toast(d.error ? (tr('打开失败：') + errText(d)) : tr('已打开目录')); });
   }
   else if (a === 'settings:browse-baah') pickSetupDir('settingsBaahPath');
   else if (a === 'settings:locate-baah') locateBaah((($('settingsBaahPath') || {}).value || ''));
@@ -226,7 +226,7 @@ document.addEventListener('click', function (e) {
     fetch('/api/tool/screenshot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nm }) })
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        if (d.error) { toast('截图失败：' + d.error); return; }
+        if (d.error) { toast('截图失败：' + errText(d)); return; }
         var box = $('toolOut');
         if (box) box.innerHTML = '<h3>截图（' + Math.round(d.bytes / 1024) + ' KB）</h3><img src="' + d.url + '" style="max-width:100%;border:1px solid var(--border);border-radius:8px">';
         toast('截图完成');
@@ -237,7 +237,7 @@ document.addEventListener('click', function (e) {
     toast('重启 ADB 服务…');
     fetch('/api/tool/adb', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nm2 }) })
       .then(function (r) { return r.json(); })
-      .then(function (d) { toast(d.error ? ('失败：' + d.error) : 'ADB 已重启'); });
+      .then(function (d) { toast(d.error ? ('失败：' + errText(d)) : 'ADB 已重启'); });
   }
   else if (a === 'tool:bright' || a === 'tool:setbright') {
     var nm3 = activeConfigName(); if (!nm3) { toast('先选择一个配置'); return; }
@@ -245,7 +245,7 @@ document.addEventListener('click', function (e) {
     if (a === 'tool:setbright') body.set = Number(($('brightNum') || {}).value || 0);
     fetch('/api/tool/brightness', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json(); })
-      .then(function (d) { toast(d.error ? ('失败：' + d.error) : (a === 'tool:bright' ? ('当前亮度 ' + d.value) : '亮度已设置')); });
+      .then(function (d) { toast(d.error ? ('失败：' + errText(d)) : (a === 'tool:bright' ? ('当前亮度 ' + d.value) : '亮度已设置')); });
   }
   else if (a === 'tool:pcmode') { toast('加速器截图模式需要 BAAH 的游戏窗口，暂未实现'); }
   else if (a === 'tool:open') {
@@ -272,7 +272,7 @@ document.addEventListener('click', function (e) {
     fetch('/api/run/single', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: cfgName, task: tname }) })
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        if (d.error) { toast('启动失败：' + d.error); app.run.running = false; setRunButton(false); return; }
+        if (d.error) { toast('启动失败：' + errText(d)); app.run.running = false; setRunButton(false); return; }
         appendServerLine('--:--:--', '[ArisDock] 快速执行 ' + tname + ' · pid ' + d.pid, 'ac');
         pollRun();
       }).catch(function (e) { toast('启动失败：' + e); app.run.running = false; setRunButton(false); });
@@ -316,7 +316,7 @@ document.addEventListener('drop', function (e) {
   renderEdit();
 });
 
-/* 背景图上传 / 不透明度 */
+/* Background image upload / opacity */
 document.addEventListener('change', function (e) {
   if (e.target.id !== 'bgFile') return;
   var file = e.target.files && e.target.files[0]; if (!file) return;
@@ -325,7 +325,7 @@ document.addEventListener('change', function (e) {
     fetch('/api/background', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dataUrl: fr.result }) })
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        if (d.error) { toast('背景保存失败：' + d.error); return; }
+        if (d.error) { toast('背景保存失败：' + errText(d)); return; }
         app.settings.background = 'background.bin';
         app.settings.background_ts = Date.now();
         applyBackground(); toast('背景已保存'); if (app.view === 'settings') renderSettings();
@@ -342,7 +342,7 @@ document.addEventListener('input', function (e) {
   window.__bgT = setTimeout(function () { saveSettings({ background_opacity: app.settings.background_opacity }); }, 400);
 });
 
-/* 启动 */
+/* Startup */
 app.run = { running: false, since: 0 };
 go('home');
 loadSettings().then(loadList);

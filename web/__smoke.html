@@ -15,12 +15,12 @@
 <pre id="smoke-result">PENDING</pre>
 <iframe id="app" src="/" title="ArisDock"></iframe>
 <script>
-/* 无头冒烟页：同源 iframe 里加载真实 index.html，驱动五个视图 + 中英日切换。
+/* Headless smoke page: loads the real index.html in a same-origin iframe and drives all five views + zh/en/ja switching.
  *
- * 结果写进 #smoke-result：'SMOKE:' + encodeURIComponent(JSON)，
- * 由 tests/smoke_frontend.py 用无头 Edge/Chrome --dump-dom 取回并断言。
- * 唯一副作用：切换语言会 POST /api/settings，驱动脚本跑完会还原 data/。
- * 这个文件会随 web/ 一起打包，体积可忽略，不影响正常运行。
+ * Results are written to #smoke-result as 'SMOKE:' + encodeURIComponent(JSON),
+ * retrieved and asserted by tests/smoke_frontend.py with headless Edge/Chrome --dump-dom.
+ * Only side effect: switching the language POSTs /api/settings; the driver script restores data/ when it finishes.
+ * This file ships together with web/, so its size is negligible and it does not affect normal operation.
  */
 (function () {
   'use strict';
@@ -31,8 +31,8 @@
   var errors = [];
   var LANG0 = 'zh';
 
-  /* 默认不自动跑：直接打开这个页面什么也不做，避免用户在真实安装里误触。
-     测试脚本请求的是 /__smoke.html?run=1。 */
+  /* Does not auto-run by default: opening this page directly does nothing, so a real install cannot be triggered by accident.
+     The test script requests /__smoke.html?run=1. */
   if (String(location.search || '').indexOf('run=1') < 0) {
     out.textContent = '（冒烟页：URL 加 ?run=1 才会执行；平时不影响应用）';
     frame.remove();
@@ -46,7 +46,7 @@
   function W() { return frame.contentWindow; }
   function D() { return frame.contentDocument; }
 
-  var DEADLINE = Date.now() + 20000;   // 整体上限：单步不能把它耗光，否则页面来不及写结果
+  var DEADLINE = Date.now() + 20000;   // overall cap: no single step may use it up, or the page runs out of time to write results
 
   function waitFor(fn, what, ms) {
     var t0 = Date.now(), last = null;
@@ -167,8 +167,28 @@
       }, '中文首页');
     });
 
+    await step('错误码/日志模板按语言本地化', async function () {
+      var keep = w.app.settings.language;
+      try {
+        if (typeof w.errText !== 'function' || typeof w.logText !== 'function') throw new Error('缺少 errText/logText');
+        w.app.settings.language = 'en';
+        var e = w.errText({ code: 'CONFIG_NOT_FOUND', params: { name: 'x' }, error: '配置不存在：x' });
+        if (e !== 'Config not found: x') throw new Error('en errText -> ' + e);
+        var l = w.logText({ code: 'RUN_EXIT', params: { rc: 2 }, msg: '[ArisDock] 进程结束，退出码 2' });
+        if (l.indexOf('exit code 2') < 0) throw new Error('en logText -> ' + l);
+        w.app.settings.language = 'ja';
+        var j = w.errText({ code: 'NO_BAAH', error: '尚未配置 BAAH 目录' });
+        if (j.indexOf('未設定') < 0) throw new Error('ja errText -> ' + j);
+        w.app.settings.language = 'zh';
+        var z = w.errText({ code: 'NO_BAAH', error: '尚未配置 BAAH 目录' });
+        if (z !== '尚未配置 BAAH 目录') throw new Error('zh fallback -> ' + z);
+      } finally {
+        w.app.settings.language = keep;
+      }
+    });
+
     await step('安装页渲染（不触发磁盘扫描）', async function () {
-      w.app.detect = [];      // 有值即跳过 setupDetect 的全盘搜索
+      w.app.detect = [];      // a non-empty value skips setupDetect's full-disk search
       w.go('setup');
       await waitFor(function () { return d.getElementById('setupTarget'); }, '安装页');
       if (!d.querySelector('[data-a="setup:download-mirror"]')) throw new Error('缺 Mirror 下载按钮');
@@ -192,7 +212,7 @@
       if (errors.length) throw new Error(errors.join(' | '));
     });
 
-    try { w.setLang(LANG0); } catch (e) { /* 手动打开时也把语言还原 */ }
+    try { w.setLang(LANG0); } catch (e) { /* also restore the language when opened manually */ }
   }
 
   function finish() {

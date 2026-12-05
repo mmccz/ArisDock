@@ -1,16 +1,19 @@
-"""启动/停止 BAAH 进程，收集 stdout 日志。M1b。
+"""Start/stop the BAAH process and collect stdout logs. M1b.
 
-BAAH.exe 支持无界面运行：`BAAH.exe 配置名.json`。
-这里不 import BAAH，只起子进程；退出时若打印 "Press Enter to exit" 自动回车。
+BAAH.exe supports headless runs: `BAAH.exe <config name>.json`.
+BAAH is never imported here, only launched as a subprocess; when it prints "Press Enter to exit", Enter is sent automatically.
 """
 from __future__ import annotations
 
+import codecs
 import os
 import re
 import subprocess
 import threading
 import time
 from pathlib import Path
+
+from .errors import AppError
 
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 TASK_CLASS = {
@@ -66,11 +69,11 @@ class Runner:
 
     def start(self, config_name: str, cmd: list[str] | None = None, cwd: str | None = None, cleanup: Path | None = None, tasks: list[str] | None = None) -> dict:
         if self.running():
-            raise RuntimeError("已有任务在运行，先停止")
+            raise AppError("RUN_BUSY", "已有任务在运行，先停止", 409)
         if cmd is None:
             exe = self.baah / "BAAH.exe"
             if not exe.is_file():
-                raise FileNotFoundError(f"找不到 {exe}")
+                raise AppError("BAAH_EXE_MISSING", f"找不到 {exe}", 404, path=str(exe))
             name = config_name if config_name.endswith(".json") else config_name + ".json"
             cmd = [str(exe), name]
             cwd = str(self.baah)
@@ -95,7 +98,8 @@ class Runner:
             stderr=subprocess.STDOUT, env=env, bufsize=0, creationflags=flags,
         )
         threading.Thread(target=self._read_loop, daemon=True).start()
-        self._append("[ArisDock] 已启动 " + " ".join(cmd) + f" (pid {self.proc.pid})", "ac")
+        self._append("[ArisDock] 已启动 " + " ".join(cmd) + f" (pid {self.proc.pid})", "ac",
+                    code="RUN_START", params={"cmd": " ".join(cmd), "pid": self.proc.pid})
         return {"pid": self.proc.pid, "log": str(self.log_file)}
 
     def stop(self) -> dict:
@@ -109,7 +113,7 @@ class Runner:
                 self.proc.terminate()
         except Exception:
             pass
-        self._append("[ArisDock] 已请求停止", "er")
+        self._append("[ArisDock] 已请求停止", "er", code="RUN_STOP")
         return {"ok": True, "pid": pid}
 
     def logs(self, since: int = 0, limit: int = 300) -> dict:
@@ -120,24 +124,69 @@ class Runner:
         return {"items": items, "next": start + len(items), "total": total, **self.status()}
 
     # ---------- internal ----------
-    def _decode(self, raw: bytes) -> str:
-        if raw.startswith(b"\xff\xfe"):
-            return raw.decode("utf-16-le", "replace")
-        if raw.startswith(b"\xfe\xff"):
-            return raw.decode("utf-16-be", "replace")
-        if raw.startswith(b"\xef\xbb\xbf"):
-            return raw.decode("utf-8-sig", "replace")
+    CHUNK = 4096
+
+    @staticmethod
+    def _pick_encoding(raw: bytes) -> str:
+        """Guess the stdout encoding from the first bytes of the stream.
+
+        BAAH is started with PYTHONIOENCODING=utf-8, so UTF-8 is the common
+        case; the other branches keep older builds and redirected consoles
+        working without re-decoding every line.
+        """
+        if raw[:2] == b"\xff\xfe":
+            return "utf-16-le"
+        if raw[:2] == b"\xfe\xff":
+            return "utf-16-be"
+        if raw[:3] == b"\xef\xbb\xbf":
+            return "utf-8-sig"
         if raw and raw.count(b"\x00") > len(raw) // 4:
-            return raw.decode("utf-16-le", "replace")
+            even = raw[0::2].count(b"\x00")
+            odd = raw[1::2].count(b"\x00")
+            return "utf-16-le" if even >= odd else "utf-16-be"
         for enc in ("utf-8", "gbk"):
             try:
-                return raw.decode(enc)
+                codecs.getincrementaldecoder(enc)(errors="strict").decode(raw, final=False)
+                return enc
             except UnicodeDecodeError:
                 continue
-        return raw.decode("utf-8", "replace")
+        return "utf-8"
 
-    def _append(self, text: str, cls: str = ""):
+    @staticmethod
+    def _split_lines(text: str) -> tuple[str, list[str]]:
+        """Split on CR/LF, returning (unfinished tail, complete lines)."""
+        parts = re.split(r"[\r\n]+", text)
+        tail = parts.pop()
+        return tail, [p for p in parts]
+
+    def _emit(self, line: str) -> None:
+        line = line.replace("\ufeff", "").replace("\x00", "").rstrip()
+        if not line.strip():
+            return
+        self._append(line)
+        m = re.search(r"执行任务([A-Za-z0-9_]+)", line)
+        if m:
+            name = TASK_CLASS.get(m.group(1))
+            if name and name in self.task_names:
+                for prev in list(self.task_state):
+                    if self.task_state[prev] == "running":
+                        self.task_state[prev] = "done"
+                self.task_state[name] = "running"
+
+    def _answer_prompt(self) -> None:
+        """Press Enter on the child: BAAH waits for it before exiting."""
+        try:
+            assert self.proc is not None and self.proc.stdin is not None
+            self.proc.stdin.write(b"\n")
+            self.proc.stdin.flush()
+        except Exception:
+            pass
+
+    def _append(self, text: str, cls: str = "", code: str = "", params: dict | None = None):
         item = {"t": time.strftime("%H:%M:%S"), "msg": text, "cls": cls}
+        if code:
+            item["code"] = code
+            item["params"] = params or {}
         with self.lock:
             self.lines.append(item)
             if len(self.lines) > 5000:
@@ -152,42 +201,44 @@ class Runner:
     def _read_loop(self):
         try:
             assert self.proc is not None and self.proc.stdout is not None
-            for raw in iter(self.proc.stdout.readline, b""):
-                text = ANSI.sub("", self._decode(raw))
-                parts = re.split(r"[\r\n]+", text)
-                for line in parts:
-                    line = line.replace("\ufeff", "").replace("\x00", "").rstrip()
-                    if not line.strip():
-                        continue
-                    self._append(line)
-                m = re.search(r"执行任务([A-Za-z0-9_]+)", text)
-                if m:
-                    name = TASK_CLASS.get(m.group(1))
-                    if name and name in self.task_names:
-                        for prev in list(self.task_state):
-                            if self.task_state[prev] == "running":
-                                self.task_state[prev] = "done"
-                        self.task_state[name] = "running"
-                if any(p in text for p in PROMPTS):
-                    try:
-                        assert self.proc.stdin is not None
-                        self.proc.stdin.write(b"\n")
-                        self.proc.stdin.flush()
-                    except Exception:
-                        pass
+            stream = self.proc.stdout
+            decoder = None
+            buf = ""
+            while True:
+                chunk = stream.read(self.CHUNK)
+                if not chunk:
+                    break
+                if decoder is None:
+                    decoder = codecs.getincrementaldecoder(self._pick_encoding(chunk))(errors="replace")
+                text = ANSI.sub("", decoder.decode(chunk))
+                buf += text
+                buf, lines = self._split_lines(buf)
+                for line in lines:
+                    self._emit(line)
+                if any(p in text for p in PROMPTS) or any(p in buf for p in PROMPTS):
+                    self._answer_prompt()
+                    if buf:
+                        self._emit(buf)
+                        buf = ""
+            if decoder is not None:
+                buf += ANSI.sub("", decoder.decode(b"", final=True))
+                _, rest = self._split_lines(buf + "\n")
+                for line in rest:
+                    self._emit(line)
             rc = self.proc.wait()
         except Exception as e:
-            self._append(f"[ArisDock] 读取日志出错: {e}", "er")
+            self._append(f"[ArisDock] 读取日志出错: {e}", "er", code="RUN_READ_ERROR", params={"error": str(e)})
             rc = -1
         self.exit_code = rc
         if rc == 0:
             for k in self.task_state:
                 self.task_state[k] = "done"
-        self._append(f"[ArisDock] 进程结束，退出码 {rc}", "ok" if rc == 0 else "er")
+        self._append(f"[ArisDock] 进程结束，退出码 {rc}", "ok" if rc == 0 else "er",
+                    code="RUN_EXIT", params={"rc": rc})
         if getattr(self, "_cleanup", None):
             try:
                 Path(self._cleanup).unlink(missing_ok=True)
-                self._append("[ArisDock] 已清理临时配置", "ac")
+                self._append("[ArisDock] 已清理临时配置", "ac", code="RUN_CLEANUP")
             except Exception:
                 pass
         if self._fh:

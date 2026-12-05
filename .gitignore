@@ -1,6 +1,6 @@
-# 运行数据（设置/日志/截图/回收站）
+# Runtime data (settings/logs/screenshots/trash)
 data/
-# 构建产物
+# Build artifacts
 dist/
 build/
 *.spec
@@ -9,7 +9,7 @@ __pycache__/
 *.pyc
 .venv/
 .pytest_cache/
-# 临时
+# Temporary
 *.log
 *.zip
 _testbaah/

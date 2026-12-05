@@ -1,4 +1,4 @@
-/* ArisDock 前端：小工具页。 */
+/* ArisDock frontend: tools page. */
 
 function renderTools() {
   var quick = ['清momotalk', '主线剧情', '主线剧情第二部', '短篇剧情', '支线剧情', '挑战任务', '普通推图', '困难推图', '推活动关卡剧情和推图', '活动一览'];

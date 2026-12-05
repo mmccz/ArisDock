@@ -1,7 +1,7 @@
-"""路径：源码运行与 PyInstaller 打包运行都适用。
+"""Paths: works both when running from source and when packaged with PyInstaller.
 
-- 数据（settings/logs/screenshot/config-trash）放在 exe 同目录的 data/，便携
-- web 资源：打包后从 sys._MEIPASS 取
+- Data (settings/logs/screenshot/config-trash) lives in data/ next to the exe, keeping it portable
+- web assets: read from sys._MEIPASS once packaged
 """
 from __future__ import annotations
 

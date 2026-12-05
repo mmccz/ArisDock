@@ -1,6 +1,6 @@
-/* ArisDock 前端：全局状态、DOM 工具、设置/主题、路由。 */
+/* ArisDock frontend: global state, DOM helpers, settings/theme, routing. */
 
-/* ArisDock M1a — 真实 BAAH 配置前端（无框架） */
+/* ArisDock M1a — real BAAH config frontend (no framework) */
 var app = {
   view: 'home', inConfig: false, configName: null, list: [], version: 'unknown', baah: '',
   raw: null, pipes: [], active: 0, conn: { ok: false },
@@ -19,9 +19,9 @@ function toast(msg) { var el = $('toast'); el.textContent = msg; el.classList.ad
 function pipe() { return app.pipes[app.active]; }
 function cfgv(k, d) { var v = (app.raw || {})[k]; return v === undefined || v === null ? d : v; }
 
-/* ---------- 构建视图模型 ---------- */
+/* ---------- Build the view model ---------- */
 
-/* ---------- 导航 ---------- */
+/* ---------- Navigation ---------- */
 var ACCENTS = [['green','宝石绿','#10b981'],['orange','熔岩橙','#f97316'],['metal','钛金属','#64748b'],['cyan','影青色','#14b8a6'],['pink','流金粉','#ec4899'],['purple','丹霞紫','#a855f7'],['blue','深海蓝','#2563eb'],['gray','寒武岩灰','#475569'],['pearl','珍珠白','#94a3b8']].map(function (a) { return { id: a[0], name: a[1], c: a[2] }; });
 
 function saveSettings(patch) {
@@ -84,7 +84,7 @@ function go(view) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-/* 顶部与底栏里的静态文案，语言切换后重新赋值 */
+/* Static text in the header and bottom bar; re-assigned after a language switch */
 function applyChromeText() {
   var pairs = [
     ['[data-a="sel:all"]', '全选'],
@@ -111,7 +111,7 @@ function applyChromeText() {
   });
 }
 
-/* 顶部图标：准备 BAAH 是独立流程；小工具只在打开配置后出现；设置始终可用 */
+/* Header icons: preparing BAAH is a separate flow; tools only appear once a config is open; settings are always available */
 function updateChrome() {
   var setup = app.view === 'setup';
   document.body.classList.toggle('setup-mode', setup);
@@ -126,7 +126,7 @@ function updateChrome() {
   applyChromeText();
 }
 
-/* ---------- 网络与格式化 ---------- */
+/* ---------- Network and formatting ---------- */
 function getJSON(url) {
   return fetch(url).then(function (r) { return r.json(); });
 }
@@ -171,7 +171,7 @@ function deepMerge(dst, src) {
   return dst;
 }
 
-/* 语言切换会重渲染页面：先把表单里未保存的改动收回模型，避免丢编辑 */
+/* A language switch re-renders the page: first fold unsaved form edits back into the model so edits are not lost */
 function syncConfigFromDom() {
   if (!app.raw || typeof collectPatch !== 'function') return;
   try {
@@ -187,12 +187,12 @@ function syncConfigFromDom() {
       ACTIVATE_IND: app.active
     };
     app.pipes = buildPipes(app.raw);
-  } catch (e) { /* 表单不完整时忽略 */ }
+  } catch (e) { /* ignore when the form is incomplete */ }
 }
 
 function locateBaah(path) {
   return postJSON('/api/baah/locate', { path: path }).then(function (d) {
-    if (d.error) { toast((app.settings.language === 'zh' ? '连接失败：' : 'Connect failed: ') + d.error); return false; }
+    if (d.error) { toast(tr('连接失败：') + errText(d)); return false; }
     app.baah = d.baah;
     app.version = d.version;
     var vtxt = d.version && d.version !== 'unknown' ? d.version : tr('版本未知（启动一次 BAAH 后自动识别）');
@@ -212,7 +212,7 @@ function updateCrumb() {
   $('crumb').innerHTML = parts.join(' ');
 }
 
-/* ---------- 日志 ---------- */
+/* ---------- Logging ---------- */
 var LOGS = [];
 function writeLog(t, msg, cls) {
   LOGS.push({ t: t, msg: msg, cls: cls || '' });
@@ -227,4 +227,4 @@ function log(msg, cls) {
   writeLog(t, msg, cls);
 }
 
-/* ---------- 读取 / 保存 ---------- */
+/* ---------- Load / save ---------- */

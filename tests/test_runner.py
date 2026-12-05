@@ -1,4 +1,4 @@
-"""Runner 测试：用 python 子进程模拟 BAAH 的输出与 Press Enter 提示。"""
+"""Runner tests: a python subprocess simulates BAAH output and the Press Enter prompt."""
 from __future__ import annotations
 
 import sys

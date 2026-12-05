@@ -1,4 +1,4 @@
-"""M1a 配置层测试：备份、未知字段保留、摘要与版本。"""
+"""M1a config layer tests: backup, unknown-field preservation, summary and version."""
 from __future__ import annotations
 
 import json

@@ -1,4 +1,4 @@
-"""ArisDock 入口：定位 BAAH，起本地服务，打开独立窗口（WebView2）。"""
+"""ArisDock entry point: locate BAAH, start the local service, and open the standalone window (WebView2)."""
 from __future__ import annotations
 
 import argparse
@@ -18,7 +18,7 @@ TITLE = "ArisDock · 爱丽丝坞"
 
 
 def say(msg: str) -> None:
-    """打包成无控制台程序后 stdout 可能为 None，这里静默降级。"""
+    """When packaged as a console-less program stdout may be None, so degrade silently here."""
     try:
         if sys.stdout is not None:
             print(msg)
@@ -35,7 +35,7 @@ def _free_port() -> int:
 
 
 def _bind(baah, want_port: int | None):
-    """优先用 8765；被占用时退回随机端口。"""
+    """Prefer 8765; fall back to a random port when it is already taken."""
     ports = [want_port] if want_port else [8765, 0]
     last = None
     for p in ports:

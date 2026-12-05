@@ -1,7 +1,7 @@
-/* ArisDock 前端：界面文案国际化。
+/* ArisDock frontend: UI text localization.
  *
- * tr('中文原文') 会先查内置词表，再退回 BAAH 自带的 DATA/i18n 词表
- * （用中文值反查 key，再取目标语言），这样任务名、字段名也能跟着切换。
+ * tr('Chinese source text') first looks up the built-in table, then falls back to the DATA/i18n table shipped with BAAH
+ * (reverse-looking up the key from the Chinese value, then taking the target language), so task and field names switch too.
  */
 var UI_TEXT = {
   '首页': { en: 'Home', ja: 'ホーム' },
@@ -163,6 +163,13 @@ var UI_TEXT = {
   'BAAH 目录（需含 BAAH.exe）': { en: 'BAAH folder (must contain BAAH.exe)', ja: 'BAAH フォルダー（BAAH.exe が必要）' },
   '选择 BAAH 所在目录': { en: 'Choose the BAAH folder', ja: 'BAAH のフォルダーを選択' },
   '保存 CDK 失败：': { en: 'Failed to save CDK: ', ja: 'CDK の保存に失敗: ' },
+  '创建失败：': { en: 'Create failed: ', ja: '作成に失敗: ' },
+  '复制失败：': { en: 'Copy failed: ', ja: 'コピーに失敗: ' },
+  '删除失败：': { en: 'Delete failed: ', ja: '削除に失敗: ' },
+  '截图失败：': { en: 'Screenshot failed: ', ja: 'スクリーンショットに失敗: ' },
+  '背景保存失败：': { en: 'Failed to save background: ', ja: '背景の保存に失敗: ' },
+  '失败：': { en: 'Failed: ', ja: '失敗: ' },
+  '未知错误': { en: 'unknown error', ja: '不明なエラー' },
   '正在取消…': { en: 'Cancelling…', ja: 'キャンセル中…' },
   'BAAH 已更新': { en: 'BAAH updated', ja: 'BAAH を更新しました' },
   '更新失败：': { en: 'Update failed: ', ja: '更新に失敗: ' },
@@ -236,6 +243,81 @@ var UI_TEXT = {
   '走 BAAH 的本机能力：截图 / ADB / 亮度；快速调用会建一个临时配置，只跑选中的任务。': { en: 'Uses BAAH local features: screenshot / ADB / brightness. Quick run creates a temporary config with just that task.', ja: 'BAAH のローカル機能を使用: スクリーンショット / ADB / 明るさ。クイック実行は一時設定を作り、そのタスクだけを実行します。' },
   '截图结果会显示在这里。': { en: 'Screenshots appear here.', ja: 'スクリーンショットがここに表示されます。' }
 };
+
+/* Stable backend error codes -> English / Japanese. The zh text comes from
+ * the backend message itself, so a code only needs an en/ja entry here.
+ * tests/test_errors.py keeps these keys in sync with the server sources. */
+var ERR_TEXT = {
+  NO_BAAH: { en: 'BAAH folder is not configured', ja: 'BAAH フォルダーが未設定です' },
+  NOT_FOUND: { en: 'Not found', ja: '見つかりません' },
+  FORBIDDEN: { en: 'Access denied', ja: 'アクセスが拒否されました' },
+  NO_SCREENSHOT: { en: 'No screenshot yet', ja: 'スクリーンショットがまだありません' },
+  HISTORY_NOT_FOUND: { en: 'Log file not found', ja: 'ログファイルが見つかりません' },
+  NO_BACKGROUND: { en: 'No background image set', ja: '背景画像が未設定です' },
+  MISSING_NAME: { en: 'A name is required', ja: '名前を入力してください' },
+  MISSING_CONFIG_NAME: { en: 'A config name is required', ja: '設定名を入力してください' },
+  MISSING_CONFIG_OR_TASK: { en: 'Config and task names are required', ja: '設定名とタスク名が必要です' },
+  MISSING_SOURCE: { en: 'A source config is required', ja: 'コピー元の設定が必要です' },
+  BAD_PATCH: { en: 'patch must be an object', ja: 'patch はオブジェクトである必要があります' },
+  INVALID_NAME: { en: 'Invalid name: {name}', ja: '名前が不正です: {name}' },
+  CONFIG_EXISTS: { en: 'Config already exists: {name}', ja: '設定は既に存在します: {name}' },
+  CONFIG_NOT_FOUND: { en: 'Config not found: {name}', ja: '設定が見つかりません: {name}' },
+  UNKNOWN_TARGET: { en: 'Unknown target', ja: '不明なターゲットです' },
+  NO_UPDATER: { en: 'BAAH_UPDATE.exe not found', ja: 'BAAH_UPDATE.exe が見つかりません' },
+  MISSING_TARGET: { en: 'Choose an install folder first', ja: '先にインストール先を選択してください' },
+  CDK_REQUIRED: { en: 'MirrorChyan download needs a CDK', ja: 'MirrorChyan のダウンロードには CDK が必要です' },
+  DOWNLOAD_BUSY: { en: 'A download is already running', ja: '既にダウンロード中です' },
+  NO_DOWNLOAD: { en: 'No download in progress', ja: 'ダウンロード中ではありません' },
+  MIRROR_FAILED: { en: 'MirrorChyan request failed', ja: 'MirrorChyan のリクエストに失敗しました' },
+  MIRROR_NO_URL: { en: 'No download URL (already latest, or wrong CDK)', ja: 'ダウンロード URL を取得できません（最新版か CDK が違います）' },
+  MIRROR_PARTIAL_ONLY: { en: 'MirrorChyan only has a delta package; use BAAH_UPDATE.exe', ja: 'MirrorChyan は差分パッケージのみです。BAAH_UPDATE.exe を使用してください' },
+  NO_RELEASE_ZIP: { en: 'No full package in the latest release', ja: '最新リリースに完全版パッケージがありません' },
+  ZIP_INCOMPLETE: { en: 'The downloaded package has no BAAH.exe', ja: 'ダウンロードしたパッケージに BAAH.exe がありません' },
+  DOWNLOAD_FAILED: { en: 'Download failed', ja: 'ダウンロードに失敗しました' },
+  RUN_BUSY: { en: 'A task is already running; stop it first', ja: '既に実行中です。先に停止してください' },
+  BAAH_EXE_MISSING: { en: 'BAAH.exe not found: {path}', ja: 'BAAH.exe が見つかりません: {path}' },
+  BAAH_INVALID: { en: 'Not a valid BAAH folder', ja: '有効な BAAH フォルダーではありません' },
+  BAD_REQUEST: { en: 'Bad request', ja: '不正なリクエストです' },
+  INTERNAL: { en: 'Internal error', ja: '内部エラー' },
+  UPDATE_CHECK_FAILED: { en: 'Update check failed', ja: '更新の確認に失敗しました' }
+};
+
+/* Log line templates. The backend keeps writing Chinese to the log file;
+ * these templates only translate what the UI shows for en/ja. */
+var LOG_TEXT = {
+  RUN_START: { en: 'Started: {cmd} (pid {pid})', ja: '起動しました: {cmd} (pid {pid})' },
+  RUN_STOP: { en: 'Stop requested', ja: '停止を要求しました' },
+  RUN_EXIT: { en: 'Process finished, exit code {rc}', ja: 'プロセス終了、終了コード {rc}' },
+  RUN_READ_ERROR: { en: 'Log read error: {error}', ja: 'ログ読み取りエラー: {error}' },
+  RUN_CLEANUP: { en: 'Temporary config removed', ja: '一時設定を削除しました' },
+  CONFIG_LOADED: { en: 'Loaded {name}.json ({tasks} tasks, {pipes} pipelines)', ja: '{name}.json を読み込みました（{tasks} タスク、{pipes} パイプライン）' },
+  CONFIG_SAVED: { en: 'Saved {name}.json (backup {backup})', ja: '{name}.json を保存しました（バックアップ {backup}）' }
+};
+
+/* Fill {placeholders}; unknown keys stay visible instead of showing undefined. */
+function fillParams(tpl, params) {
+  return String(tpl).replace(/\{(\w+)\}/g, function (m, k) {
+    return params && params[k] != null ? String(params[k]) : m;
+  });
+}
+
+/* Localized text for an API error body: {error, code, params}. */
+function errText(d) {
+  d = d || {};
+  var lang = (app.settings && app.settings.language) || 'zh';
+  var hit = d.code && ERR_TEXT[d.code];
+  if (hit && lang !== 'zh' && hit[lang]) return fillParams(hit[lang], d.params);
+  return d.error || d.msg || '';
+}
+
+/* Localized text for one log line (backend item or a local one). */
+function logText(it) {
+  it = it || {};
+  var lang = (app.settings && app.settings.language) || 'zh';
+  var hit = it.code && LOG_TEXT[it.code];
+  if (hit && lang !== 'zh' && hit[lang]) return fillParams(hit[lang], it.params);
+  return it.msg || '';
+}
 
 var _baahZhToKey = null;
 var _baahLang = {};

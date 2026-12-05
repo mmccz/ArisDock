@@ -1,4 +1,4 @@
-/* ArisDock 前端：设置页与表单行组件。 */
+/* ArisDock frontend: settings page and form-row components. */
 
 function rowLabel(l, t) { return '<span class="lab">' + tr(l) + (t ? tip(tr(t)) : '') + '</span>'; }
 function swRow(k, label, def) { return '<div class="field">' + rowLabel(label) + '<label class="sw"><input type="checkbox" data-k="' + k + '" ' + (cfgv(k, def) ? 'checked' : '') + '><i></i></label></div>'; }

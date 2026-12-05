@@ -1,4 +1,4 @@
-"""新建 / 复制 / 删除配置。"""
+"""Create / copy / delete configs."""
 from __future__ import annotations
 
 import json

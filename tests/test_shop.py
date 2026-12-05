@@ -1,4 +1,4 @@
-"""商店 6x4 网格保存结构。"""
+"""Shop 6x4 grid save structure."""
 from __future__ import annotations
 import json, sys, tempfile
 from pathlib import Path

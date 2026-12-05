@@ -1,8 +1,8 @@
-"""统一测试入口：本地与 CI 共用。
+"""Unified test entry point: shared by local runs and CI.
 
     py -X utf8 tests/run_all.py
 
-每个测试文件都是独立脚本（assert + print），这里逐个跑并汇总。
+Each test file is a standalone script (assert + print); this runs them one by one and reports a summary.
 """
 from __future__ import annotations
 
@@ -19,10 +19,13 @@ TESTS = [
     "test_config_ops.py",
     "test_shop.py",
     "test_install.py",
+    "test_download.py",
     "test_api.py",
+    "test_errors.py",
     "test_security.py",
     "test_runner.py",
     "test_runner_progress.py",
+    "test_runner_bytes.py",
 ]
 
 
