@@ -91,9 +91,9 @@ BAAH 自己的配置在 `BAAH_CONFIGS/`，外壳只碰这里的 `*.json`。
       updates.py             ArisDock(GitHub) 与 BAAH(自带更新器 / Mirror酱) 更新通道
       settings_store.py      外壳设置
       paths.py               源码/打包通用路径
-    web/                     前端（无框架、无构建；js/ 下按功能拆分）
+    web/                     前端（无框架、无构建；js/ 下按功能拆分；__smoke.html 供前端冒烟）
     assets/icon.ico          应用图标（打包用）
-    tests/                   配置/API/运行器/解压/商店网格等测试
+    tests/                   后端测试 + 前端冒烟（无头浏览器）
     docs/                    截图与早期原型
 
 ## 测试
@@ -107,6 +107,11 @@ BAAH 自己的配置在 `BAAH_CONFIGS/`，外壳只碰这里的 `*.json`。
     py -X utf8 tests/test_install.py
     py -X utf8 tests/check_roundtrip.py   # 用真实配置的副本验证保存只改预期键
     py -X utf8 tests/run_all.py           # 一次跑完（CI 用），依赖真实 BAAH 的用例会跳过
+    py -X utf8 tests/smoke_frontend.py    # 前端冒烟：无头 Edge/Chrome 渲染五个视图 + 中英日切换
+
+前端冒烟用同源的 `web/__smoke.html` 驱动真实页面，不需要 BAAH：临时目录里造
+`BAAH.exe` 和默认配置，跑完还原 `data/`。找不到浏览器时打印 SKIP、退出码 0；
+CI 用 `--strict` 让它算失败，可用环境变量 `ARISDOCK_BROWSER` 指定浏览器路径。
 
 ## 打包与发布
 

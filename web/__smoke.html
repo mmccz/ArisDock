@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>ArisDock smoke</title>
+<style>
+  body { font: 13px/1.6 Consolas, "Microsoft YaHei", monospace; margin: 16px; }
+  h1 { font-size: 15px; margin: 0 0 8px; }
+  iframe { width: 1280px; height: 860px; border: 1px solid #ccc; }
+  #smoke-result { white-space: pre-wrap; word-break: break-all; color: #555; }
+</style>
+</head>
+<body>
+<h1>ArisDock 前端冒烟（无头浏览器用）</h1>
+<pre id="smoke-result">PENDING</pre>
+<iframe id="app" src="/" title="ArisDock"></iframe>
+<script>
+/* 无头冒烟页：同源 iframe 里加载真实 index.html，驱动五个视图 + 中英日切换。
+ *
+ * 结果写进 #smoke-result：'SMOKE:' + encodeURIComponent(JSON)，
+ * 由 tests/smoke_frontend.py 用无头 Edge/Chrome --dump-dom 取回并断言。
+ * 唯一副作用：切换语言会 POST /api/settings，驱动脚本跑完会还原 data/。
+ * 这个文件会随 web/ 一起打包，体积可忽略，不影响正常运行。
+ */
+(function () {
+  'use strict';
+
+  var out = document.getElementById('smoke-result');
+  var frame = document.getElementById('app');
+  var results = [];
+  var errors = [];
+  var LANG0 = 'zh';
+
+  /* 默认不自动跑：直接打开这个页面什么也不做，避免用户在真实安装里误触。
+     测试脚本请求的是 /__smoke.html?run=1。 */
+  if (String(location.search || '').indexOf('run=1') < 0) {
+    out.textContent = '（冒烟页：URL 加 ?run=1 才会执行；平时不影响应用）';
+    frame.remove();
+    return;
+  }
+
+  function check(name, ok, detail) {
+    results.push({ name: name, ok: !!ok, detail: detail == null ? '' : String(detail) });
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function W() { return frame.contentWindow; }
+  function D() { return frame.contentDocument; }
+
+  var DEADLINE = Date.now() + 20000;   // 整体上限：单步不能把它耗光，否则页面来不及写结果
+
+  function waitFor(fn, what, ms) {
+    var t0 = Date.now(), last = null;
+    var cap = Math.min(ms || 6000, DEADLINE - Date.now());
+    if (cap <= 0) return Promise.reject(new Error('冒烟总时长用尽：' + what));
+    return (async function () {
+      for (;;) {
+        try { var v = fn(); if (v) return v; } catch (e) { last = e; }
+        if (Date.now() - t0 > cap) break;
+        await sleep(40);
+      }
+      throw new Error('超时：' + what + (last ? '（' + last.message + '）' : ''));
+    })();
+  }
+
+  function step(name, fn) {
+    return fn().then(function () { check(name, true); }, function (e) {
+      check(name, false, (e && e.message) || e);
+    });
+  }
+
+  function viewOn(id) {
+    var el = D().getElementById(id);
+    return el && el.classList.contains('on');
+  }
+
+  async function run() {
+    var w = W(), d = D();
+
+    await step('后台启动，/api/configs 落地', async function () {
+      await waitFor(function () { return w.app && w.app.list && w.app.list.length > 0; }, '配置列表');
+      LANG0 = w.app.settings.language || 'zh';
+      check('BAAH 版本正确', w.app.version === '9.9.9', 'version=' + w.app.version);
+    });
+
+    await step('11 个脚本各自导出全局', async function () {
+      var need = ['TASK_SCHEMA', 'go', 'tr', 'buildPipes', 'renderHome', 'renderSetup',
+                  'renderEdit', 'renderSettings', 'renderTools', 'loadList', 'openConfig', 'setLang'];
+      if (typeof w.hideMenu !== 'function') need.push('hideMenu');
+      var miss = need.filter(function (k) { return typeof w[k] === 'undefined'; });
+      if (miss.length) throw new Error('缺少全局：' + miss.join(', '));
+    });
+
+    await step('首页渲染配置卡片', async function () {
+      if (!viewOn('view-home')) throw new Error('#view-home 未激活');
+      var cards = d.querySelectorAll('#view-home .cfg');
+      if (cards.length !== w.app.list.length) throw new Error('卡片数 ' + cards.length + ' ≠ 配置数 ' + w.app.list.length);
+      var names = w.app.list.map(function (c) { return c.name; }).join(',');
+      if (!names.length) throw new Error('配置列表为空');
+      var h3 = cards[0].querySelector('h3');
+      if (!h3 || h3.textContent.indexOf(w.app.list[0].name) < 0) throw new Error('首张卡片标题不对：' + (h3 && h3.textContent));
+    });
+
+    await step('首页显示 BAAH 路径与版本', async function () {
+      var t = d.getElementById('view-home').textContent;
+      if (t.indexOf(w.app.baah) < 0) throw new Error('未显示 BAAH 目录 ' + w.app.baah);
+      if (t.indexOf('9.9.9') < 0) throw new Error('未显示版本号');
+    });
+
+    await step('打开配置进入编辑页', async function () {
+      var name = '全套日常';
+      if (!w.app.list.some(function (c) { return c.name === name; })) name = w.app.list[0].name;
+      await w.openConfig(name);
+      await waitFor(function () { return viewOn('view-edit'); }, '编辑页');
+      var n = d.querySelectorAll('#view-edit .tasks-pane .task').length;
+      var want = w.app.pipes[w.app.active].tasks.length;
+      if (!n || n !== want) throw new Error('任务卡片 ' + n + ' ≠ ' + want);
+      var pipes = d.querySelectorAll('#view-edit .pipe-tabs .pipe:not(.add)').length;
+      if (pipes !== w.app.pipes.length) throw new Error('流程页签 ' + pipes + ' ≠ ' + w.app.pipes.length);
+      if (d.getElementById('view-edit').textContent.indexOf('已读取') < 0) throw new Error('日志没有「已读取」');
+    });
+
+    await step('小工具页渲染', async function () {
+      w.go('tools');
+      await waitFor(function () { return viewOn('view-tools') && d.querySelector('#view-tools .quick-grid'); }, '小工具页');
+      var n = d.querySelectorAll('#view-tools .quick-grid button').length;
+      if (n !== 10) throw new Error('快速调用按钮 ' + n + ' ≠ 10');
+      if (!d.getElementById('brightNum')) throw new Error('缺亮度输入框');
+    });
+
+    await step('设置页渲染并带上 BAAH 目录', async function () {
+      w.go('settings');
+      await waitFor(function () { return d.getElementById('settingsBaahPath'); }, '设置页');
+      var v = d.getElementById('settingsBaahPath').value;
+      if (v !== w.app.baah) throw new Error('路径框 ' + v + ' ≠ ' + w.app.baah);
+      ['bgOpacity', 'accentCustom'].forEach(function (id) {
+        if (!d.getElementById(id)) throw new Error('缺 #' + id);
+      });
+    });
+
+    await step('切英文', async function () {
+      w.go('home');
+      w.setLang('en');
+      await waitFor(function () {
+        var h = d.querySelector('#view-home .view-title h2');
+        return h && h.textContent === 'Configs';
+      }, '英文首页');
+      if (d.documentElement.lang !== 'en') throw new Error('html.lang=' + d.documentElement.lang);
+      var t = d.getElementById('view-home').textContent;
+      if (t.indexOf('New config') < 0) throw new Error('缺 New config');
+      if (t.indexOf('About') < 0) throw new Error('缺 About');
+    });
+
+    await step('切日文', async function () {
+      w.setLang('ja');
+      await waitFor(function () {
+        var h = d.querySelector('#view-home .view-title h2');
+        return h && h.textContent === '設定ファイル';
+      }, '日文首页');
+      if (d.getElementById('view-home').textContent.indexOf('非公式ランチャー') < 0) throw new Error('缺「非公式ランチャー」');
+    });
+
+    await step('切回中文', async function () {
+      w.setLang('zh');
+      await waitFor(function () {
+        var h = d.querySelector('#view-home .view-title h2');
+        return h && h.textContent === '配置';
+      }, '中文首页');
+    });
+
+    await step('安装页渲染（不触发磁盘扫描）', async function () {
+      w.app.detect = [];      // 有值即跳过 setupDetect 的全盘搜索
+      w.go('setup');
+      await waitFor(function () { return d.getElementById('setupTarget'); }, '安装页');
+      if (!d.querySelector('[data-a="setup:download-mirror"]')) throw new Error('缺 Mirror 下载按钮');
+      if (!d.getElementById('dlFill')) throw new Error('缺下载进度条');
+    });
+
+    await step('五个视图都非空、无 undefined/NaN', async function () {
+      var bad = [];
+      ['home', 'edit', 'tools', 'settings', 'setup'].forEach(function (id) {
+        var el = d.getElementById('view-' + id);
+        var h = el ? el.innerHTML : '';
+        if (h.length < 200) bad.push(id + ':空(' + h.length + ')');
+        ['undefined', '[object Object]', '>NaN<'].forEach(function (s) {
+          if (h.indexOf(s) >= 0) bad.push(id + ':' + s);
+        });
+      });
+      if (bad.length) throw new Error(bad.join('; '));
+    });
+
+    await step('运行期没有 JS 报错', async function () {
+      if (errors.length) throw new Error(errors.join(' | '));
+    });
+
+    try { w.setLang(LANG0); } catch (e) { /* 手动打开时也把语言还原 */ }
+  }
+
+  function finish() {
+    var failed = results.filter(function (r) { return !r.ok; });
+    var payload = {
+      ok: failed.length === 0, total: results.length, failed: failed.length,
+      errors: errors.slice(0, 5), results: results
+    };
+    out.textContent = 'SMOKE:' + encodeURIComponent(JSON.stringify(payload));
+    document.title = failed.length ? 'SMOKE_FAIL' : 'SMOKE_PASS';
+  }
+
+  frame.addEventListener('load', function () {
+    try {
+      var w = frame.contentWindow;
+      w.addEventListener('error', function (e) { errors.push('error: ' + (e.message || e.type)); });
+      w.addEventListener('unhandledrejection', function (e) { errors.push('rejection: ' + ((e.reason && e.reason.message) || e.reason)); });
+    } catch (e) { errors.push('attach: ' + e); }
+    run().catch(function (e) { check('冒烟脚本异常', false, (e && e.message) || e); })
+         .then(finish);
+  });
+})();
+</script>
+</body>
+</html>
