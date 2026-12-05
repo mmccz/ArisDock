@@ -103,18 +103,18 @@ BAAH 自己的配置在 `BAAH_CONFIGS/`，外壳只碰这里的 `*.json`。
 
 ## 打包与发布
 
-本地打包推荐直接跑 `build.bat`：构建产物会放到仓库**外面**的 `..\ArisDock-build\`，
+本地打包推荐直接跑 `build.bat`：构建产物会放到仓库**外面**的 `..\ArisDockBuild\`，
 保持源码目录干净（`dist/`、`build/`、`*.spec` 不进仓库）。
 
 手动等价命令：
 
     pip install pyinstaller opencv-python numpy pywebview
     py -m PyInstaller --noconfirm --clean --onedir --name ArisDock ^
-      --distpath ..\ArisDock-build\dist --workpath ..\ArisDock-build\build --specpath ..\ArisDock-build ^
+      --distpath ..\ArisDockBuild\dist --workpath ..\ArisDockBuild\build ^
       --add-data "web;web" --hidden-import cv2 ^
       --collect-all webview --collect-all clr_loader --collect-all pythonnet app.py
 
-产物在 `..\ArisDock-build\dist\ArisDock\`。CI 见 `.github/workflows/build.yml`：手动触发或 push tag `v*` 构建 Windows 包，tag 时自动发 Release：
+产物在 `..\ArisDockBuild\dist\ArisDock\`。CI 见 `.github/workflows/build.yml`：手动触发或 push tag `v*` 构建 Windows 包，tag 时自动发 Release：
 
     git tag v0.1.0 && git push origin v0.1.0
 
