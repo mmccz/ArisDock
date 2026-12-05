@@ -5,7 +5,7 @@ var app = {
   view: 'home', inConfig: false, configName: null, list: [], version: 'unknown', baah: '',
   raw: null, pipes: [], active: 0, conn: { ok: false },
   theme: 'light', accent: 'blue',
-  tools: { picType: 'button', picFile: 'BUTTON_COLLECT', brightness: 21, pcmode: false },
+  tools: { brightness: 21, pcmode: false },
   settings: { theme: 'light', accent: 'blue', language: 'zh', background: 'none', background_opacity: 83, last_config: '' }
 };
 

@@ -26,7 +26,7 @@ jobs:
           pip install pyinstaller pywebview
 
       - name: Build
-        run: python -m PyInstaller --noconfirm --clean --onedir --windowed --name ArisDock --icon assets/icon.ico --add-data "web;web" --collect-all webview --collect-all clr_loader --collect-all pythonnet --exclude-module cv2 --exclude-module numpy --exclude-module tkinter --exclude-module PIL app.py
+        run: python -m PyInstaller --noconfirm --clean --onedir --windowed --name ArisDock --icon assets/icon.ico --add-data "web;web" --collect-all webview --collect-all clr_loader --collect-all pythonnet app.py
 
       - name: Zip
         run: |

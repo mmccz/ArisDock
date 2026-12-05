@@ -76,9 +76,6 @@ class Handler(BaseHTTPRequestHandler):
                     base = _load("zh_CN")
                     target = _load(lang)
                 return self._json({"lang": lang, "base": base, "target": target})
-            if u.path == "/api/tool/caps":
-                import importlib.util
-                return self._json({"cv2": importlib.util.find_spec("cv2") is not None})
             if u.path == "/api/baah/channels":
                 return self._json({"channels": baah_install.channels()})
             if u.path == "/api/baah/download/status":
@@ -199,12 +196,6 @@ class Handler(BaseHTTPRequestHandler):
                 if req.get("set") is not None:
                     return self._json({"ok": True, **tool_mod.brightness_set(self.baah_dir, cfg, int(req["set"]))})
                 return self._json({"ok": True, **tool_mod.brightness_get(self.baah_dir, cfg)})
-            if u.path == "/api/tool/match":
-                if not self.baah_dir:
-                    return self._json({"error": "尚未配置 BAAH"}, 400)
-                cfg = config_store.read_config(self.baah_dir, req.get("name") or "全套日常")
-                info = tool_mod.match_template(self.baah_dir, cfg, req.get("kind") or "button", req.get("target") or "", SHOT_PATH)
-                return self._json({"ok": True, **info})
             if u.path == "/api/baah/locate":
                 p = baah_install.locate(req.get("path") or "")
                 settings_store.save({"baah_path": str(p)})

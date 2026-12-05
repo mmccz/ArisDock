@@ -1,17 +1,8 @@
-"""小工具：ADB 截图 / 重启 / 亮度 / 图片识别测试（真实执行）。"""
+"""小工具：ADB 截图 / 重启 / 亮度（真实执行）。"""
 from __future__ import annotations
 
 import subprocess
-import time
 from pathlib import Path
-
-BAAH_PIC = {
-    "JP": "./DATA/assets_jp", "GLOBAL": "./DATA/assets",
-    "GLOBAL_EN": "./DATA/assets_global_en", "CN": "./DATA/assets_cn",
-    "CN_BILI": "./DATA/assets_cn", "PC_STEAM": "./DATA/assets",
-    "PC_STEAM_EN": "./DATA/assets_global_en", "PC_EXE_JP": "./DATA/assets_jp",
-}
-
 
 def _no_window() -> int:
     return 0x08000000 if hasattr(subprocess, "CREATE_NO_WINDOW") else 0
@@ -89,34 +80,3 @@ def brightness_get(baah, cfg) -> dict:
 
 def brightness_set(baah, cfg, value: int) -> dict:
     return {"ok": True, "output": _shell(baah, cfg, ["settings", "put", "system", "screen_brightness", str(int(value))])}
-
-
-def assets_dir(baah, cfg) -> Path:
-    rel = BAAH_PIC.get(str((cfg or {}).get("SERVER_TYPE") or "GLOBAL"), "./DATA/assets")
-    return Path(baah) / rel.lstrip("./")
-
-
-def match_template(baah, cfg, kind: str, name: str, shot_path: Path) -> dict:
-    try:
-        import cv2  # 延迟导入，启动更快
-        import numpy as np
-    except ImportError:
-        raise RuntimeError("图片识别需要 OpenCV：当前发布版为精简版，请用源码运行或安装 opencv-python")
-
-    screenshot(baah, cfg, shot_path)
-    img = cv2.imread(str(shot_path))
-    if img is None:
-        raise RuntimeError("读取截图失败")
-    folder = {"button": "BUTTON", "page": "PAGE", "popup": "POPUP"}.get(kind)
-    if not folder:
-        raise ValueError("kind 只能是 button/page/popup")
-    tpl_path = assets_dir(baah, cfg) / folder / f"{name}.png"
-    if not tpl_path.is_file():
-        raise FileNotFoundError(f"素材不存在：{tpl_path}")
-    tpl = cv2.imread(str(tpl_path))
-    if tpl is None:
-        raise RuntimeError("读取模板失败")
-    res = cv2.matchTemplate(img, tpl, cv2.TM_CCOEFF_NORMED)
-    _, maxv, _, maxloc = cv2.minMaxLoc(res)
-    return {"ok": True, "score": round(float(maxv), 4), "x": int(maxloc[0]), "y": int(maxloc[1]),
-            "w": int(tpl.shape[1]), "h": int(tpl.shape[0]), "template": str(tpl_path)}

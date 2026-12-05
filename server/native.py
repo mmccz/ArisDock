@@ -37,15 +37,4 @@ def pick_directory(initial: str = "") -> str:
             return ""
         except Exception:
             pass
-    try:
-        import tkinter as tk
-        from tkinter import filedialog
-
-        root = tk.Tk()
-        root.withdraw()
-        root.attributes("-topmost", True)
-        path = filedialog.askdirectory(initialdir=initial or None)
-        root.destroy()
-        return path or ""
-    except Exception as e:
-        raise RuntimeError(f"无法打开目录选择框：{e}")
+    raise RuntimeError("无法打开目录选择框：PowerShell 不可用")

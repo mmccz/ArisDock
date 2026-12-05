@@ -14,7 +14,7 @@
 - **真实运行**：`BAAH.exe <配置>.json` 无界面启动，stdout 实时进日志，停止杀进程树，自动处理 "Press Enter to exit"
 - **逐任务进度**：解析 `执行任务X` 日志映射中文任务名，卡片状态实时变化
 - **历史记录**：每次运行的日志落盘，界面里可回看
-- **小工具**：截图 / 重启 ADB / 亮度 / OpenCV 图片识别测试 / 快速调用单任务
+- **小工具**：截图 / 重启 ADB / 亮度 / 快速调用单任务（图片识别等调试功能用 BAAH 自带 GUI）
 - **配置管理**：新建（默认日常 / 空白 / 复制）、复制、删除进回收站
 - **独立更新**：ArisDock 走 GitHub Releases；BAAH 支持 Mirror酱（CDK）/ `BAAH_UPDATE.exe` / GitHub Releases
 - **校验与隐私**：BAAH 目录必须含 `BAAH.exe`（半成品目录不会被当成 BAAH）；Mirror酱 CDK 用 Windows DPAPI 加密保存，界面不回显、不写日志
@@ -55,7 +55,7 @@
     py app.py --port 8765 --no-open
     py app.py --baah "E:/BAAH"
 
-依赖：Python 3.10+；核心只用标准库。小工具里的图片识别需要：
+依赖：Python 3.10+；核心只用标准库。独立窗口（可选）需要：
 
     pip install -r requirements.txt
 
@@ -86,7 +86,7 @@ BAAH 自己的配置在 `BAAH_CONFIGS/`，外壳只碰这里的 `*.json`。
       native.py              Windows 原生目录选择对话框
       config_store.py        BAAH 配置读写：备份 / 深合并 / 原子替换
       runner.py              启动/停止 BAAH，日志解码与任务进度
-      tools.py               ADB 截图 / 重启 / 亮度 / OpenCV 模板匹配
+      tools.py               ADB 截图 / 重启 / 亮度
       baah_install.py        BAAH 下载 / Mirror酱 / 暂停续传 / 解压
       updates.py             ArisDock(GitHub) 与 BAAH(自带更新器 / Mirror酱) 更新通道
       settings_store.py      外壳设置
@@ -121,11 +121,9 @@ BAAH 自己的配置在 `BAAH_CONFIGS/`，外壳只碰这里的 `*.json`。
       --distpath ..\ArisDockBuild\dist --workpath ..\ArisDockBuild\build ^
       --add-data "web;web" ^
       --collect-all webview --collect-all clr_loader --collect-all pythonnet ^
-      --exclude-module cv2 --exclude-module numpy --exclude-module tkinter --exclude-module PIL app.py
+      app.py
 
-发布包默认是精简版：不含 OpenCV / numpy / tkinter，体积约 30 MB 级别；
-「图片识别测试」会提示不可用。需要该功能时用 `set FULL=1` 再跑 `build.bat`，
-或直接源码运行并 `pip install -r requirements.txt`。
+发布包解压后约 28 MB，zip 约 13 MB。
 
 产物在 `..\ArisDockBuild\dist\ArisDock\`。CI 见 `.github/workflows/build.yml`：手动触发或 push tag `v*` 构建 Windows 包，tag 时自动发 Release：
 
@@ -134,7 +132,6 @@ BAAH 自己的配置在 `BAAH_CONFIGS/`，外壳只碰这里的 `*.json`。
 ## 已知限制 / 路线图
 
 - 加速器截图模式未实现（需要 BAAH 的游戏窗口）
-- 精简版发布包不含 OpenCV，图片识别测试不可用（可用 `set FULL=1` 自建完整包）
 - 界面语言切换覆盖 ArisDock 自身文案；BAAH 字段的翻译取决于 BAAH `DATA/i18n` 是否收录该词条
 - 支持 Windows；macOS/Linux 理论可跑源码，未测试
 

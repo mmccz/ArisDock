@@ -247,24 +247,6 @@ document.addEventListener('click', function (e) {
       .then(function (r) { return r.json(); })
       .then(function (d) { toast(d.error ? ('失败：' + d.error) : (a === 'tool:bright' ? ('当前亮度 ' + d.value) : '亮度已设置')); });
   }
-  else if (a === 'tool:go') {
-    var nm4 = activeConfigName(); if (!nm4) { toast('先选择一个配置'); return; }
-    var kind = ($('picType') || {}).value || app.tools.picType;
-    var targetName = ($('picFile') || {}).value || app.tools.picFile;
-    toast('识别测试中…');
-    fetch('/api/tool/match', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nm4, kind: kind, target: targetName }) })
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        var box = $('toolOut'); if (!box) return;
-        if (d.error) { box.innerHTML = '<h3>识别失败</h3><div class="desc">' + esc(d.error) + '</div>'; toast('识别失败'); return; }
-        box.innerHTML = '<h3>识别结果</h3>' +
-          '<div class="field"><span class="lab">匹配度</span><span class="chip ' + (d.score > 0.8 ? 'accent' : '') + '">' + (d.score * 100).toFixed(1) + '%</span></div>' +
-          '<div class="field"><span class="lab">位置</span><span class="muted">x=' + d.x + ' y=' + d.y + ' w=' + d.w + ' h=' + d.h + '</span></div>' +
-          '<div class="desc">' + esc(d.template) + '</div>' +
-          '<img src="/api/screenshot?v=' + Date.now() + '" style="max-width:100%;border:1px solid var(--border);border-radius:8px">';
-        toast('匹配度 ' + (d.score * 100).toFixed(1) + '%');
-      });
-  }
   else if (a === 'tool:pcmode') { toast('加速器截图模式需要 BAAH 的游戏窗口，暂未实现'); }
   else if (a === 'tool:open') {
     fetch('/api/baah/open', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ target: 'dir' }) })
@@ -310,8 +292,6 @@ document.addEventListener('change', function (e) {
   if (e.target.type === 'checkbox' && e.target.closest('.task-hd')) {
     t.on = e.target.checked; card.classList.toggle('off', !t.on); updateCount();
   }
-  if (e.target.id === 'picType') { app.tools.picType = e.target.value; renderTools(); }
-  if (e.target.id === 'picFile') app.tools.picFile = e.target.value;
   if (e.target.id === 'brightNum') app.tools.brightness = +e.target.value;
 });
 document.addEventListener('click', function (e) {

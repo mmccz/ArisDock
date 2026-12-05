@@ -232,7 +232,9 @@ var UI_TEXT = {
   '打开 BAAH 目录': { en: 'Open BAAH folder', ja: 'BAAH フォルダーを開く' },
   '清除': { en: 'Clear', ja: 'クリア' },
   '版本未知（启动一次 BAAH 后自动识别）': { en: 'unknown (detected after BAAH runs once)', ja: '不明（BAAH を一度起動すると自動認識）' },
-  'BAAH 已连接': { en: 'BAAH connected', ja: 'BAAH に接続しました' }
+  'BAAH 已连接': { en: 'BAAH connected', ja: 'BAAH に接続しました' },
+  '走 BAAH 的本机能力：截图 / ADB / 亮度；快速调用会建一个临时配置，只跑选中的任务。': { en: 'Uses BAAH local features: screenshot / ADB / brightness. Quick run creates a temporary config with just that task.', ja: 'BAAH のローカル機能を使用: スクリーンショット / ADB / 明るさ。クイック実行は一時設定を作り、そのタスクだけを実行します。' },
+  '截图结果会显示在这里。': { en: 'Screenshots appear here.', ja: 'スクリーンショットがここに表示されます。' }
 };
 
 var _baahZhToKey = null;
