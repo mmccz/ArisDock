@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import baah_install, config_store, settings_store, tools as tool_mod, updates
+from . import baah_install, config_store, native, settings_store, tools as tool_mod, updates
 from .paths import DATA_DIR, LOGS_DIR, SHOT_PATH, WEB_DIR
 from .runner import Runner
 from .version import VERSION
@@ -49,6 +49,36 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(updates.baah_check(self.baah_dir))
             if u.path == "/api/baah/latest":
                 return self._json(baah_install.latest_assets())
+            if u.path == "/api/baah/detect":
+                saved = (settings_store.load().get("baah_path") or "").strip()
+                configured = config_store.inspect_install(saved) if saved else {
+                    "path": "", "ok": False, "reason": "未指定 BAAH 目录"
+                }
+                return self._json({
+                    "candidates": config_store.search_baah_dirs(),
+                    "configured": configured,
+                    "suggested": str(Path.home() / "BAAH"),
+                })
+            if u.path == "/api/baah/i18n":
+                q = parse_qs(u.query)
+                lang = (q.get("lang") or ["en_US"])[0]
+                base: dict = {}
+                target: dict = {}
+                if self.baah_dir:
+                    i18n_dir = Path(self.baah_dir) / "DATA" / "i18n"
+
+                    def _load(name: str) -> dict:
+                        try:
+                            return json.loads((i18n_dir / f"{name}.json").read_text(encoding="utf-8"))
+                        except Exception:
+                            return {}
+
+                    base = _load("zh_CN")
+                    target = _load(lang)
+                return self._json({"lang": lang, "base": base, "target": target})
+            if u.path == "/api/tool/caps":
+                import importlib.util
+                return self._json({"cv2": importlib.util.find_spec("cv2") is not None})
             if u.path == "/api/baah/channels":
                 return self._json({"channels": baah_install.channels()})
             if u.path == "/api/baah/download/status":
@@ -134,6 +164,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._file(p)
         except FileNotFoundError as e:
             return self._json({"error": str(e)}, 404)
+        except ValueError as e:
+            return self._json({"error": str(e)}, 400)
         except Exception as e:
             return self._json({"error": str(e)}, 500)
 
@@ -182,6 +214,25 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "baah": str(p), "version": config_store.read_version(p)})
             if u.path == "/api/baah/download":
                 return self._json({"ok": True, **baah_install.start_github_download(req.get("target") or "")})
+            if u.path == "/api/baah/download/mirror":
+                cdk = (req.get("cdk") or "").strip() or settings_store.get_cdk()
+                return self._json({"ok": True, **baah_install.start_mirror_download(
+                    req.get("target") or "", cdk, req.get("current") or "")})
+            if u.path == "/api/baah/mirror":
+                cdk = (req.get("cdk") or "").strip() or settings_store.get_cdk()
+                cur = (req.get("current") or "").strip()
+                return self._json(baah_install.mirror_latest(cdk, cur))
+            if u.path == "/api/baah/cdk/clear":
+                settings_store.clear_cdk()
+                return self._json({"ok": True, "settings": settings_store.load()})
+            if u.path == "/api/baah/download/pause":
+                return self._json(baah_install.pause())
+            if u.path == "/api/baah/download/resume":
+                return self._json(baah_install.resume())
+            if u.path == "/api/baah/download/cancel":
+                return self._json(baah_install.cancel())
+            if u.path == "/api/dialog/dir":
+                return self._json({"ok": True, "path": native.pick_directory(req.get("initial") or "")})
             if u.path == "/api/baah/open":
                 if not self.baah_dir:
                     return self._json({"error": "尚未配置 BAAH 目录"}, 400)
@@ -259,6 +310,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"error": "not found"}, 404)
         except FileNotFoundError as e:
             return self._json({"error": str(e)}, 404)
+        except ValueError as e:
+            return self._json({"error": str(e)}, 400)
         except Exception as e:
             return self._json({"error": str(e)}, 500)
 

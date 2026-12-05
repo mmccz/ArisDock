@@ -72,7 +72,7 @@ def test_api() -> None:
 
         with urllib.request.urlopen(base + "/", timeout=5) as resp:
             html = resp.read().decode("utf-8")
-        assert "ArisDock" in html and "app.js" in html
+        assert "ArisDock" in html and "js/main.js" in html
     finally:
         httpd.shutdown()
 

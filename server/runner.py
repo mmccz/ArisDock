@@ -89,9 +89,10 @@ class Runner:
             if tasks is not None:
                 self.task_names = list(tasks)
             self.task_state = {n: "pending" for n in self.task_names}
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
         self.proc = subprocess.Popen(
             cmd, cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT, env=env, bufsize=0,
+            stderr=subprocess.STDOUT, env=env, bufsize=0, creationflags=flags,
         )
         threading.Thread(target=self._read_loop, daemon=True).start()
         self._append("[ArisDock] 已启动 " + " ".join(cmd) + f" (pid {self.proc.pid})", "ac")

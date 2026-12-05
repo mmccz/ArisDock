@@ -17,6 +17,15 @@ from server.http_app import make_server
 TITLE = "ArisDock · 爱丽丝坞"
 
 
+def say(msg: str) -> None:
+    """打包成无控制台程序后 stdout 可能为 None，这里静默降级。"""
+    try:
+        if sys.stdout is not None:
+            print(msg)
+    except Exception:
+        pass
+
+
 def _free_port() -> int:
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
@@ -70,7 +79,7 @@ def _warn_unicode_path() -> None:
 
         ctypes.windll.user32.MessageBoxW(0, msg, "ArisDock", 0x30)
     except Exception:
-        print(msg)
+        say(msg)
 
 
 def main() -> None:
@@ -88,17 +97,19 @@ def main() -> None:
         baah = config_store.try_find_baah_dir(saved) or config_store.try_find_baah_dir()
     else:
         baah = config_store.try_find_baah_dir()
+    if baah and saved != str(baah):
+        settings_store.save({"baah_path": str(baah)})
 
     httpd = _bind(baah, args.port or None)
     port = httpd.server_address[1]
     url = f"http://127.0.0.1:{port}/"
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
 
-    print(f"ArisDock: {url}")
+    say(f"ArisDock: {url}")
     if baah:
-        print(f"BAAH: {baah}  version={config_store.read_version(baah)}")
+        say(f"BAAH: {baah}  version={config_store.read_version(baah)}")
     else:
-        print("未找到 BAAH：启动后将进入安装引导（或稍后用 --baah 指定）")
+        say("未找到 BAAH：启动后将进入安装引导（或稍后用 --baah 指定）")
 
     if args.no_open:
         _block_forever()
@@ -123,7 +134,7 @@ def main() -> None:
         except Exception as e:
             import traceback
 
-            print(f"[ArisDock] 独立窗口不可用：{e}")
+            say(f"[ArisDock] 独立窗口不可用：{e}")
             try:
                 from server.paths import APP_HOME, DATA_DIR
 

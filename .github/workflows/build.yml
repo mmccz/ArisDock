@@ -17,13 +17,16 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Tests
+        run: python -X utf8 tests/run_all.py
+
       - name: Install deps
         run: |
           python -m pip install --upgrade pip
-          pip install pyinstaller opencv-python numpy pywebview
+          pip install pyinstaller pywebview
 
       - name: Build
-        run: pyinstaller --noconfirm --clean --onedir --name ArisDock --add-data "web;web" --hidden-import cv2 --collect-all webview --collect-all clr_loader --collect-all pythonnet app.py
+        run: python -m PyInstaller --noconfirm --clean --onedir --windowed --name ArisDock --icon assets/icon.ico --add-data "web;web" --collect-all webview --collect-all clr_loader --collect-all pythonnet --exclude-module cv2 --exclude-module numpy --exclude-module tkinter --exclude-module PIL app.py
 
       - name: Zip
         run: |
@@ -39,3 +42,4 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: ArisDock-windows.zip
+          generate_release_notes: true

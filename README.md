@@ -16,8 +16,12 @@
 - **历史记录**：每次运行的日志落盘，界面里可回看
 - **小工具**：截图 / 重启 ADB / 亮度 / OpenCV 图片识别测试 / 快速调用单任务
 - **配置管理**：新建（默认日常 / 空白 / 复制）、复制、删除进回收站
-- **独立更新**：ArisDock 走 GitHub Releases；BAAH 交给它自带的 `BAAH_UPDATE.exe`（Mirror酱）
-- **无 BAAH 也能启动**：引导下载 BAAH（GitHub 自动下载解压 / 官网 / 手动指定）
+- **独立更新**：ArisDock 走 GitHub Releases；BAAH 支持 Mirror酱（CDK）/ `BAAH_UPDATE.exe` / GitHub Releases
+- **校验与隐私**：BAAH 目录必须含 `BAAH.exe`（半成品目录不会被当成 BAAH）；Mirror酱 CDK 用 Windows DPAPI 加密保存，界面不回显、不写日志
+- **无 BAAH 也能启动**：先自动搜索已装的 BAAH；找不到时可用 Mirror酱（CDK）、GitHub 或官网下载，支持暂停/继续/取消与实时速度
+- **中 / 英 / 日界面**：ArisDock 文案内置三语，BAAH 任务名与字段名复用 BAAH 自带的 `DATA/i18n` 词表
+- **自定义强调色、原生目录选择**：配色除预设外可选任意颜色；路径输入旁有「浏览…」按钮
+- **打包版无控制台窗口**：启动与 BAAH 子进程都不再弹黑框
 
 ## 截图
 
@@ -79,14 +83,16 @@ BAAH 自己的配置在 `BAAH_CONFIGS/`，外壳只碰这里的 `*.json`。
     app.py                   入口：定位 BAAH、起本地服务、开浏览器
     server/
       http_app.py            本地 HTTP + JSON API（仅 127.0.0.1）
+      native.py              Windows 原生目录选择对话框
       config_store.py        BAAH 配置读写：备份 / 深合并 / 原子替换
       runner.py              启动/停止 BAAH，日志解码与任务进度
       tools.py               ADB 截图 / 重启 / 亮度 / OpenCV 模板匹配
-      baah_install.py        BAAH 缺失时的下载与解压
-      updates.py             ArisDock(GitHub) 与 BAAH(自带更新器) 两个通道
+      baah_install.py        BAAH 下载 / Mirror酱 / 暂停续传 / 解压
+      updates.py             ArisDock(GitHub) 与 BAAH(自带更新器 / Mirror酱) 更新通道
       settings_store.py      外壳设置
       paths.py               源码/打包通用路径
-    web/                     前端（无框架、无构建）
+    web/                     前端（无框架、无构建；js/ 下按功能拆分）
+    assets/icon.ico          应用图标（打包用）
     tests/                   配置/API/运行器/解压/商店网格等测试
     docs/                    截图与早期原型
 
@@ -100,6 +106,7 @@ BAAH 自己的配置在 `BAAH_CONFIGS/`，外壳只碰这里的 `*.json`。
     py -X utf8 tests/test_shop.py
     py -X utf8 tests/test_install.py
     py -X utf8 tests/check_roundtrip.py   # 用真实配置的副本验证保存只改预期键
+    py -X utf8 tests/run_all.py           # 一次跑完（CI 用），依赖真实 BAAH 的用例会跳过
 
 ## 打包与发布
 
@@ -108,11 +115,17 @@ BAAH 自己的配置在 `BAAH_CONFIGS/`，外壳只碰这里的 `*.json`。
 
 手动等价命令：
 
-    pip install pyinstaller opencv-python numpy pywebview
-    py -m PyInstaller --noconfirm --clean --onedir --name ArisDock ^
+    pip install pyinstaller pywebview
+    python -m PyInstaller --noconfirm --clean --onedir --windowed --name ArisDock ^
+      --icon assets\icon.ico ^
       --distpath ..\ArisDockBuild\dist --workpath ..\ArisDockBuild\build ^
-      --add-data "web;web" --hidden-import cv2 ^
-      --collect-all webview --collect-all clr_loader --collect-all pythonnet app.py
+      --add-data "web;web" ^
+      --collect-all webview --collect-all clr_loader --collect-all pythonnet ^
+      --exclude-module cv2 --exclude-module numpy --exclude-module tkinter --exclude-module PIL app.py
+
+发布包默认是精简版：不含 OpenCV / numpy / tkinter，体积约 30 MB 级别；
+「图片识别测试」会提示不可用。需要该功能时用 `set FULL=1` 再跑 `build.bat`，
+或直接源码运行并 `pip install -r requirements.txt`。
 
 产物在 `..\ArisDockBuild\dist\ArisDock\`。CI 见 `.github/workflows/build.yml`：手动触发或 push tag `v*` 构建 Windows 包，tag 时自动发 Release：
 
@@ -121,7 +134,8 @@ BAAH 自己的配置在 `BAAH_CONFIGS/`，外壳只碰这里的 `*.json`。
 ## 已知限制 / 路线图
 
 - 加速器截图模式未实现（需要 BAAH 的游戏窗口）
-- 界面 i18n 只存语言偏好，尚未接 BAAH 的 `DATA/i18n`
+- 精简版发布包不含 OpenCV，图片识别测试不可用（可用 `set FULL=1` 自建完整包）
+- 界面语言切换覆盖 ArisDock 自身文案；BAAH 字段的翻译取决于 BAAH `DATA/i18n` 是否收录该词条
 - 支持 Windows；macOS/Linux 理论可跑源码，未测试
 
 ## 致谢与许可

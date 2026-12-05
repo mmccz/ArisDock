@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import re
 import urllib.request
 from pathlib import Path
 
@@ -12,7 +13,13 @@ from . import config_store, settings_store
 from .version import VERSION
 
 BAAH_REPO = "BlueArchiveArisHelper/BAAH"
+DEFAULT_UPDATE_REPO = "mmccz/ArisDock"
 GITHUB_LATEST = "https://api.github.com/repos/{repo}/releases/latest"
+
+
+def _ver_tuple(s: str) -> tuple:
+    nums = re.findall(r"\d+", str(s or ""))
+    return tuple(int(n) for n in nums[:3]) or (0,)
 
 
 def _get_json(url: str, timeout: float = 12.0):
@@ -25,9 +32,9 @@ def _get_json(url: str, timeout: float = 12.0):
 
 
 def arisdock_check() -> dict:
-    repo = (settings_store.load().get("update_repo") or "").strip()
+    repo = (settings_store.load().get("update_repo") or "").strip() or DEFAULT_UPDATE_REPO
     base = {"current": VERSION, "repo": repo}
-    if not repo or "/" not in repo:
+    if "/" not in repo:
         return {**base, "configured": False}
     try:
         d = _get_json(GITHUB_LATEST.format(repo=repo))
@@ -38,7 +45,7 @@ def arisdock_check() -> dict:
             "latest": tag,
             "url": d.get("html_url"),
             "notes": (d.get("body") or "")[:3000],
-            "has_update": tag != VERSION and bool(tag),
+            "has_update": bool(tag) and _ver_tuple(tag) > _ver_tuple(VERSION),
         }
     except Exception as e:
         return {**base, "configured": True, "error": str(e)}

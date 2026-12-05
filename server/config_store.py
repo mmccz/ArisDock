@@ -13,33 +13,124 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-DEFAULT_BAAH = Path("E:/BAAH")
 CONFIG_DIR_NAME = "BAAH_CONFIGS"
 
 
-def find_baah_dir(explicit: str | None = None) -> Path:
-    """按 --baah、ARISDOCK_BAAH、E:/BAAH、仓库同级 的顺序找含 BAAH_CONFIGS 的目录。"""
-    cands: list[Path] = []
-    if explicit:
-        c = Path(explicit)
-        if (c / CONFIG_DIR_NAME).is_dir():
-            return c.resolve()
-        raise FileNotFoundError(f"指定的 BAAH 目录无效（缺少 {CONFIG_DIR_NAME}）：{c}")
-    env = os.environ.get("ARISDOCK_BAAH")
-    if env:
-        cands.append(Path(env))
-    cands.append(DEFAULT_BAAH)
-    from .paths import APP_HOME
-    cands.append(APP_HOME / "BAAH")
-    cands.append(Path(__file__).resolve().parents[2] / "BAAH")
-    for c in cands:
+WIN_DRIVES = "CDEFGHIJKLMNOPQRSTUVWXYZ"
+
+
+def inspect_install(p) -> dict:
+    """判断一个目录是不是可用的 BAAH：必须有 BAAH.exe，BAAH_CONFIGS 允许稍后生成。"""
+    try:
+        root = Path(p).expanduser().resolve()
+    except OSError:
+        return {"path": str(p), "ok": False, "has_exe": False, "has_configs": False,
+                "version": "", "reason": "目录无法访问"}
+    exe = (root / BAAH_EXE).is_file()
+    configs = (root / CONFIG_DIR_NAME).is_dir()
+    info = {"path": str(root), "ok": exe, "has_exe": exe, "has_configs": configs,
+            "version": read_version(root) if exe else "",
+            "reason": "" if exe else "缺少 BAAH.exe（可能没下载完）"}
+    return info
+
+
+def _looks_like_baah(p: Path) -> bool:
+    return inspect_install(p)["ok"]
+
+
+def _drive_roots() -> list[Path]:
+    roots: list[Path] = []
+    for letter in WIN_DRIVES:
+        p = Path(f"{letter}:/")
         try:
-            if (c / CONFIG_DIR_NAME).is_dir():
-                return c.resolve()
+            if p.is_dir():
+                roots.append(p)
         except OSError:
             continue
+    return roots
+
+
+def candidate_dirs() -> list[Path]:
+    """所有值得尝试的 BAAH 位置：程序旁边、常见目录、各盘根目录和一层子目录。
+
+    不写死盘符——用户的 BAAH 可能在 C:/D:/E: 任意位置。
+    """
+    from .paths import APP_HOME
+
+    cands: list[Path] = []
+
+    def add(p) -> None:
+        if not p:
+            return
+        try:
+            q = Path(p)
+        except (TypeError, ValueError):
+            return
+        if q not in cands:
+            cands.append(q)
+
+    add(APP_HOME / "BAAH")
+    add(APP_HOME.parent / "BAAH")
+    add(Path.cwd() / "BAAH")
+    add(Path.cwd().parent / "BAAH")
+    home = Path.home()
+    add(home / "BAAH")
+    for sub in ("Desktop", "Downloads", "Documents", "Games"):
+        add(home / sub / "BAAH")
+    for env_name in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
+        val = os.environ.get(env_name)
+        if val:
+            add(Path(val) / "BAAH")
+    for root in _drive_roots():
+        add(root / "BAAH")
+        try:
+            for sub in root.iterdir():
+                try:
+                    if sub.is_dir():
+                        add(sub / "BAAH")
+                except OSError:
+                    continue
+        except OSError:
+            continue
+    return cands
+
+
+def search_baah_dirs(limit: int = 8) -> list[dict]:
+    """返回已找到的 BAAH 目录（去重，含版本），找不到返回空列表。"""
+    found: list[dict] = []
+    seen: set[str] = set()
+    for cand in candidate_dirs():
+        try:
+            rp = cand.expanduser().resolve()
+        except OSError:
+            continue
+        key = str(rp).lower()
+        if key in seen or not _looks_like_baah(rp):
+            continue
+        seen.add(key)
+        info = inspect_install(rp)
+        found.append(info)
+        if len(found) >= limit:
+            break
+    return found
+
+
+def find_baah_dir(explicit: str | None = None) -> Path:
+    """按 --baah、ARISDOCK_BAAH、自动搜索 的顺序找含 BAAH.exe 的目录。"""
+    if explicit:
+        c = Path(explicit).expanduser()
+        info = inspect_install(c)
+        if info["ok"]:
+            return Path(info["path"])
+        raise FileNotFoundError(f"BAAH 目录无效：{info['reason']}（{c}）")
+    env = os.environ.get("ARISDOCK_BAAH")
+    if env and _looks_like_baah(Path(env)):
+        return Path(env).expanduser().resolve()
+    found = search_baah_dirs(1)
+    if found:
+        return Path(found[0]["path"])
     raise FileNotFoundError(
-        "找不到含 BAAH_CONFIGS 的 BAAH 目录；用 --baah 或环境变量 ARISDOCK_BAAH 指定"
+        "找不到可用的 BAAH（需要有 BAAH.exe）；用 --baah 或环境变量 ARISDOCK_BAAH 指定"
     )
 
 
@@ -58,8 +149,20 @@ def list_configs(baah: Path) -> list[str]:
     return sorted(p.stem for p in configs_dir(baah).glob("*.json") if p.is_file())
 
 
+def _safe_config_path(baah: Path, name: str) -> Path:
+    """配置名只允许落在 BAAH_CONFIGS 下，挡住 ../、绝对路径等穿越写法。"""
+    name = (name or "").strip()
+    if not name:
+        raise ValueError("缺少配置名")
+    base = configs_dir(baah).resolve()
+    p = (base / f"{name}.json").resolve()
+    if p.parent != base:
+        raise ValueError(f"非法的配置名：{name}")
+    return p
+
+
 def config_path(baah: Path, name: str) -> Path:
-    p = configs_dir(baah) / f"{name}.json"
+    p = _safe_config_path(baah, name)
     if not p.is_file():
         raise FileNotFoundError(f"配置不存在：{name}")
     return p
@@ -89,6 +192,8 @@ def read_version(baah: Path) -> str:
         pass
     return "unknown"
 
+
+BAAH_EXE = "BAAH.exe"
 
 DEFAULT_TASKS = ["登录游戏", "咖啡馆", "课程表", "社团", "每日免费奖励", "悬赏通缉",
                 "学园交流会", "特殊任务", "战术大赛", "邮件", "一键扫荡", "清momotalk", "每日任务"]

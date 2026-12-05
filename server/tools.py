@@ -97,8 +97,11 @@ def assets_dir(baah, cfg) -> Path:
 
 
 def match_template(baah, cfg, kind: str, name: str, shot_path: Path) -> dict:
-    import cv2  # 延迟导入，启动更快
-    import numpy as np
+    try:
+        import cv2  # 延迟导入，启动更快
+        import numpy as np
+    except ImportError:
+        raise RuntimeError("图片识别需要 OpenCV：当前发布版为精简版，请用源码运行或安装 opencv-python")
 
     screenshot(baah, cfg, shot_path)
     img = cv2.imread(str(shot_path))

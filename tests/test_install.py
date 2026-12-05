@@ -36,7 +36,21 @@ def test_extract_single_folder() -> None:
     assert baah_install.detect(target) is True
 
 
+def test_incomplete_install_rejected() -> None:
+    tmp = Path(tempfile.mkdtemp())
+    fake = tmp / "BAAH"
+    (fake / "BAAH_CONFIGS").mkdir(parents=True)
+    assert baah_install.detect(fake) is False, "只有 BAAH_CONFIGS 的目录不能当 BAAH"
+    try:
+        baah_install.locate(str(fake))
+    except FileNotFoundError as e:
+        assert "BAAH.exe" in str(e)
+    else:
+        raise AssertionError("should reject incomplete install")
+
+
 if __name__ == "__main__":
     test_extract_flat()
     test_extract_single_folder()
+    test_incomplete_install_rejected()
     print("install tests passed")
